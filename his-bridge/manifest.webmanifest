@@ -1,0 +1,26 @@
+{
+  "id": "/his-bridge/",
+  "name": "HIS Bridge",
+  "short_name": "HIS Bridge",
+  "description": "HIS 臨床查詢固定入口（自動隨機分流與造字支援）",
+  "start_url": "/his-bridge/",
+  "scope": "/his-bridge/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f4f0",
+  "theme_color": "#4a7c7e",
+  "icons": [
+    {
+      "src": "/his-bridge/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/his-bridge/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

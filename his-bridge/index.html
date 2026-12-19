@@ -4,26 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="HIS Bridge">
-<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#181918" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#4a7c7e">
 <title>HIS Bridge</title>
+<link rel="manifest" href="/his-bridge/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/his-bridge/favicon.png">
+<link rel="apple-touch-icon" href="/his-bridge/apple-touch-icon.png">
 <link rel="preconnect" href="https://wpb005.tail54a813.ts.net" crossorigin>
 <link rel="preconnect" href="https://wpb128.tail54a813.ts.net" crossorigin>
 <link rel="preconnect" href="https://wpb265.tail54a813.ts.net" crossorigin>
 <style>
-  :root{--bg:#f6f5f2;--card:#fff;--line:#e7e5e0;--ink:#33332d;--ink2:#73726c;--ok:#2e9e8f;--warn:#c48a3b;--err:#c44b4b;--btn:#2e9e8f;--btn-ink:#fff}
-  @media(prefers-color-scheme:dark){:root{--bg:#181918;--card:#212321;--line:#343734;--ink:#eeede8;--ink2:#a09f98;--ok:#43c2b1;--warn:#e0aa58;--err:#e06c6c;--btn:#43c2b1;--btn-ink:#111}}
+  :root{--bg:#f5f4f0;--card:#fff;--line:#e5e2db;--ink:#2a2a28;--ink2:#73726c;--ok:#4a7c7e;--warn:#c48a3b;--err:#b05b52;--btn:#4a7c7e;--btn-ink:#fff}
+  @media(prefers-color-scheme:dark){:root{--bg:#181918;--card:#212321;--line:#343734;--ink:#eeede8;--ink2:#a09f98;--ok:#5fa3a6;--warn:#e0aa58;--err:#e06c6c;--btn:#5fa3a6;--btn-ink:#111}}
   *{box-sizing:border-box;margin:0;padding:0}
   body{min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
   .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px}
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand img{width:32px;height:32px;border-radius:8px;display:block}
   h1{font-size:18px;font-weight:700;letter-spacing:.2px}
   .tag{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
   .msg{font-size:13px;color:var(--ink2);min-height:20px;margin-bottom:16px}
   .list{display:flex;flex-direction:column;gap:8px}
-  .row{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit;transition:border-color .15s}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit;cursor:pointer;background:transparent;width:100%;text-align:left;font:inherit;transition:border-color .15s}
   .row:hover{border-color:var(--ok)}
   .left{display:flex;align-items:center;gap:10px;min-width:0}
   .dot{width:9px;height:9px;border-radius:50%;background:var(--warn);flex:0 0 auto}
@@ -35,8 +41,8 @@
   .ms.ok{color:var(--ok);font-weight:600}
   .ms.err{color:var(--err)}
   .actions{display:flex;gap:8px;margin-top:16px}
-  button{flex:1;appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:9px;padding:9px 12px;font:600 13px/1 inherit;cursor:pointer}
-  button.primary{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
+  .actions button{flex:1;appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:9px;padding:9px 12px;font:600 13px/1 inherit;cursor:pointer}
+  .actions button.primary{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
   .hint{margin-top:12px;font-size:12px;color:var(--ink2);line-height:1.5;display:none}
   .hint.show{display:block}
 </style>
@@ -44,8 +50,11 @@
 <body>
 <main class="box">
   <div class="top">
-    <h1>HIS Bridge</h1>
-    <span class="tag" id="modeTag">自動分流</span>
+    <div class="brand">
+      <img src="/his-bridge/icon-192.png" alt="HIS Bridge">
+      <h1>HIS Bridge</h1>
+    </div>
+    <span class="tag" id="modeTag">隨機分流</span>
   </div>
   <div class="msg" id="msg">正在偵測可用節點…</div>
   <div class="list" id="list"></div>
@@ -53,10 +62,14 @@
     <button class="primary" id="retryBtn" type="button">重新偵測</button>
     <button id="pickBtn" type="button">手動選擇</button>
   </div>
-  <p class="hint" id="hint">所有節點皆未回應。請確認手機／電腦已開啟 <b>Tailscale</b>，且醫院端至少有一台 HIS Bridge 運行中；也可以直接點上方任一節點手動開啟。</p>
+  <p class="hint" id="hint">所有節點皆未回應。請確認手機／電腦已開啟 <b>Tailscale</b>，且醫院端至少有一台 HIS Bridge 運行中；也可以直接點上方任一節點嘗試連線。</p>
 </main>
 <script>
 (() => {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/his-bridge/sw.js', { scope: '/his-bridge/' }).catch(() => {});
+  }
+
   const NODES = [
     { name: 'wpb005', url: 'https://wpb005.tail54a813.ts.net' },
     { name: 'wpb128', url: 'https://wpb128.tail54a813.ts.net' },
@@ -66,7 +79,8 @@
   const params = new URLSearchParams(location.search);
   let pickMode = params.has('pick') || location.hash === '#pick';
   const fastMode = params.has('fast');
-  // 第一台回應後僅多等 150ms 收集其他活著的節點再隨機挑，避免被離線節點拖慢
+  const forceRedirect = params.has('redirect');
+  // 第一台回應後最多等 150ms 收集其他活著的節點，再隨機抽一台
   const WINDOW_MS = fastMode ? 0 : 150;
   const TIMEOUT_MS = 3200;
 
@@ -77,31 +91,28 @@
   const retryBtn = document.getElementById('retryBtn');
   const pickBtn = document.getElementById('pickBtn');
 
-  function buildTargetUrl(base) {
-    const clean = new URLSearchParams(location.search);
-    clean.delete('pick');
-    clean.delete('fast');
-    const qs = clean.toString();
-    const hash = location.hash === '#pick' ? '' : location.hash;
-    return base + '/' + (qs ? '?' + qs : '') + hash;
-  }
-
   const rowEls = new Map();
+  let lastAlive = [];
+
   function renderRows() {
     listEl.innerHTML = '';
     for (const node of NODES) {
-      const a = document.createElement('a');
-      a.className = 'row';
-      a.href = buildTargetUrl(node.url);
-      a.innerHTML =
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'row';
+      btn.innerHTML =
         '<div class="left"><span class="dot"></span><div>' +
         '<div class="name">' + node.name + '</div>' +
         '<div class="host">' + node.url.replace('https://', '') + '</div>' +
         '</div></div><span class="ms">偵測中…</span>';
-      listEl.appendChild(a);
+      btn.addEventListener('click', () => {
+        cancelRun();
+        bootNode(node, null);
+      });
+      listEl.appendChild(btn);
       rowEls.set(node.name, {
-        dot: a.querySelector('.dot'),
-        ms: a.querySelector('.ms')
+        dot: btn.querySelector('.dot'),
+        ms: btn.querySelector('.ms')
       });
     }
   }
@@ -132,6 +143,109 @@
     return { node, ms: Math.max(1, Math.round(performance.now() - t0)) };
   }
 
+  function buildOrder(primaryUrl) {
+    const rest = NODES.map(n => n.url).filter(u => u !== primaryUrl);
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rest[i], rest[j]] = [rest[j], rest[i]];
+    }
+    return [primaryUrl, ...rest];
+  }
+
+  function buildBootstrappedHtml(rawHtml, primaryNode) {
+    const order = buildOrder(primaryNode.url);
+    const fontSrc = order
+      .map(u => 'url("' + u + '/fonts/hospital-eudc.ttf") format("truetype")')
+      .join(',');
+
+    // 1. 最早注入：攔截相對路徑 /api/* 與 /fonts/* 導向選中的節點，並支援中途斷線自動切換備援節點
+    const earlyScript =
+      '<link rel="manifest" href="/his-bridge/manifest.webmanifest">' +
+      '<link rel="icon" type="image/png" href="/his-bridge/favicon.png">' +
+      '<link rel="apple-touch-icon" href="/his-bridge/apple-touch-icon.png">' +
+      '<meta name="mobile-web-app-capable" content="yes">' +
+      '<meta name="apple-mobile-web-app-title" content="HIS Bridge">' +
+      '<script>' +
+      '(() => {' +
+        'const NODES = ' + JSON.stringify(order) + ';' +
+        'let active = NODES[0];' +
+        'window.__HIS_BRIDGE_NODE = active;' +
+        'const origFetch = window.fetch.bind(window);' +
+        'window.fetch = async function(input, init) {' +
+          'const raw = typeof input === "string" ? input : (input && input.url ? input.url : "");' +
+          'if (typeof raw === "string" && (raw.startsWith("/api/") || raw.startsWith("/fonts/"))) {' +
+            'const tryList = [active, ...NODES.filter(u => u !== active)];' +
+            'let lastErr;' +
+            'for (const base of tryList) {' +
+              'try {' +
+                'const opts = Object.assign({}, init || {}, { mode: "cors" });' +
+                'const resp = await origFetch(base + raw, opts);' +
+                'if (resp.status >= 502 && resp.status <= 504) { lastErr = new Error("HTTP " + resp.status); continue; }' +
+                'if (base !== active) { active = base; window.__HIS_BRIDGE_NODE = base; }' +
+                'return resp;' +
+              '} catch (e) { lastErr = e; }' +
+            '}' +
+            'throw lastErr || new Error("無法連線任何 HIS Bridge 節點");' +
+          '}' +
+          'return origFetch(input, init);' +
+        '};' +
+        'if ("serviceWorker" in navigator) {' +
+          'navigator.serviceWorker.register("/his-bridge/sw.js", { scope: "/his-bridge/" }).catch(() => {});' +
+        '}' +
+      '})();' +
+      '<\/script>';
+
+    // 2. 注入醫院造字字型（HospitalEUDC）放第一位 + unicode-range: U+E000-F8FF，確保中英文不受影響且造字必顯示
+    const eudcStyle =
+      '<style id="his-bridge-eudc-patch">' +
+      '@font-face{font-family:"HospitalEUDC";src:' + fontSrc + ';unicode-range:U+E000-F8FF;font-display:swap}' +
+      ':root{--mono:"HospitalEUDC",ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace !important}' +
+      'body{font-family:"HospitalEUDC",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei UI","Noto Sans TC",sans-serif !important}' +
+      '</style>';
+
+    let patched = rawHtml;
+    if (/<head[^>]*>/i.test(patched)) {
+      patched = patched.replace(/<head[^>]*>/i, m => m + earlyScript);
+    } else {
+      patched = earlyScript + patched;
+    }
+    if (/<\/head>/i.test(patched)) {
+      patched = patched.replace(/<\/head>/i, () => eudcStyle + '</head>');
+    } else {
+      patched = eudcStyle + patched;
+    }
+    return patched;
+  }
+
+  async function bootNode(node, ms) {
+    if (forceRedirect) {
+      location.replace(node.url + '/');
+      return;
+    }
+    msgEl.textContent = '已選中 ' + node.name + (ms ? '（' + ms + ' ms）' : '') + '，載入介面中…';
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 5000);
+      const res = await fetch(node.url + '/?_=' + Date.now(), {
+        mode: 'cors',
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: ctrl.signal
+      });
+      clearTimeout(t);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const html = await res.text();
+      if (!html || html.indexOf('<html') === -1) throw new Error('Invalid HTML');
+      const patched = buildBootstrappedHtml(html, node);
+      document.open();
+      document.write(patched);
+      document.close();
+    } catch (_) {
+      // 若該節點不支援根目錄 CORS，自動退回直接跳轉
+      location.replace(node.url + '/');
+    }
+  }
+
   let activeRun = 0;
   let activeCtrl = null;
   let activeWindowTimer = null;
@@ -146,43 +260,42 @@
   function run() {
     cancelRun();
     const runId = ++activeRun;
+    lastAlive = [];
     renderRows();
     hintEl.classList.remove('show');
     modeTag.textContent = pickMode ? '手動模式' : (fastMode ? '極速優先' : '隨機分流');
-    pickBtn.textContent = pickMode ? '切回自動跳轉' : '手動選擇';
+    pickBtn.textContent = pickMode ? '切回自動進入' : '手動選擇';
     msgEl.textContent = '正在同步探測 ' + NODES.length + ' 台節點…';
 
     const ctrl = new AbortController();
     activeCtrl = ctrl;
     activeTimeoutTimer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
 
-    const alive = [];
     let settled = 0;
-    let redirected = false;
+    let launched = false;
 
-    function finishAndRedirect() {
-      if (runId !== activeRun || redirected || pickMode || alive.length === 0) return;
-      redirected = true;
+    function finishAndLaunch() {
+      if (runId !== activeRun || launched || pickMode || lastAlive.length === 0) return;
+      launched = true;
       cancelRun();
-      const chosen = alive[Math.floor(Math.random() * alive.length)];
-      msgEl.textContent = '已選中 ' + chosen.node.name + '（' + chosen.ms + ' ms），正在進入…';
-      location.replace(buildTargetUrl(chosen.node.url));
+      const chosen = lastAlive[Math.floor(Math.random() * lastAlive.length)];
+      bootNode(chosen.node, chosen.ms);
     }
 
     function onSettled() {
       if (runId !== activeRun) return;
       settled++;
-      if (!pickMode && !redirected && alive.length > 0 && settled === NODES.length) {
-        finishAndRedirect();
+      if (!pickMode && !launched && lastAlive.length > 0 && settled === NODES.length) {
+        finishAndLaunch();
         return;
       }
       if (settled === NODES.length) {
         if (activeTimeoutTimer) { clearTimeout(activeTimeoutTimer); activeTimeoutTimer = null; }
-        if (alive.length === 0) {
+        if (lastAlive.length === 0) {
           msgEl.textContent = '目前找不到可用的 HIS Bridge 節點';
           hintEl.classList.add('show');
         } else if (pickMode) {
-          msgEl.textContent = '共 ' + alive.length + ' / ' + NODES.length + ' 台在線，請點選進入';
+          msgEl.textContent = '共 ' + lastAlive.length + ' / ' + NODES.length + ' 台在線，請點選進入';
         }
       }
     }
@@ -190,14 +303,14 @@
     for (const node of NODES) {
       probeNode(node, ctrl.signal).then(res => {
         if (runId !== activeRun) return;
-        alive.push(res);
+        lastAlive.push(res);
         setRowState(node.name, 'ok', res.ms + ' ms');
-        if (!pickMode && !redirected && alive.length === 1) {
+        if (!pickMode && !launched && lastAlive.length === 1) {
           if (WINDOW_MS === 0) {
-            finishAndRedirect();
+            finishAndLaunch();
             return;
           }
-          activeWindowTimer = setTimeout(finishAndRedirect, WINDOW_MS);
+          activeWindowTimer = setTimeout(finishAndLaunch, WINDOW_MS);
         }
         onSettled();
       }).catch(() => {
