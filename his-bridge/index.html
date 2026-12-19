@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HIS Bridge">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#181918" media="(prefers-color-scheme: dark)">
+<title>HIS Bridge</title>
+<link rel="preconnect" href="https://wpb005.tail54a813.ts.net" crossorigin>
+<link rel="preconnect" href="https://wpb128.tail54a813.ts.net" crossorigin>
+<link rel="preconnect" href="https://wpb265.tail54a813.ts.net" crossorigin>
+<style>
+  :root{--bg:#f6f5f2;--card:#fff;--line:#e7e5e0;--ink:#33332d;--ink2:#73726c;--ok:#2e9e8f;--warn:#c48a3b;--err:#c44b4b;--btn:#2e9e8f;--btn-ink:#fff}
+  @media(prefers-color-scheme:dark){:root{--bg:#181918;--card:#212321;--line:#343734;--ink:#eeede8;--ink2:#a09f98;--ok:#43c2b1;--warn:#e0aa58;--err:#e06c6c;--btn:#43c2b1;--btn-ink:#111}}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
+  .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+  h1{font-size:18px;font-weight:700;letter-spacing:.2px}
+  .tag{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+  .msg{font-size:13px;color:var(--ink2);min-height:20px;margin-bottom:16px}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit;transition:border-color .15s}
+  .row:hover{border-color:var(--ok)}
+  .left{display:flex;align-items:center;gap:10px;min-width:0}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--warn);flex:0 0 auto}
+  .dot.ok{background:var(--ok)}
+  .dot.err{background:var(--err)}
+  .name{font-weight:600;font-size:14px}
+  .host{font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ms{font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink2);flex:0 0 auto;margin-left:8px}
+  .ms.ok{color:var(--ok);font-weight:600}
+  .ms.err{color:var(--err)}
+  .actions{display:flex;gap:8px;margin-top:16px}
+  button{flex:1;appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:9px;padding:9px 12px;font:600 13px/1 inherit;cursor:pointer}
+  button.primary{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
+  .hint{margin-top:12px;font-size:12px;color:var(--ink2);line-height:1.5;display:none}
+  .hint.show{display:block}
+</style>
+</head>
+<body>
+<main class="box">
+  <div class="top">
+    <h1>HIS Bridge</h1>
+    <span class="tag" id="modeTag">自動分流</span>
+  </div>
+  <div class="msg" id="msg">正在偵測可用節點…</div>
+  <div class="list" id="list"></div>
+  <div class="actions">
+    <button class="primary" id="retryBtn" type="button">重新偵測</button>
+    <button id="pickBtn" type="button">手動選擇</button>
+  </div>
+  <p class="hint" id="hint">所有節點皆未回應。請確認手機／電腦已開啟 <b>Tailscale</b>，且醫院端至少有一台 HIS Bridge 運行中；也可以直接點上方任一節點手動開啟。</p>
+</main>
+<script>
+(() => {
+  const NODES = [
+    { name: 'wpb005', url: 'https://wpb005.tail54a813.ts.net' },
+    { name: 'wpb128', url: 'https://wpb128.tail54a813.ts.net' },
+    { name: 'wpb265', url: 'https://wpb265.tail54a813.ts.net' }
+  ];
+
+  const params = new URLSearchParams(location.search);
+  let pickMode = params.has('pick') || location.hash === '#pick';
+  const fastMode = params.has('fast');
+  // 第一台回應後僅多等 150ms 收集其他活著的節點再隨機挑，避免被離線節點拖慢
+  const WINDOW_MS = fastMode ? 0 : 150;
+  const TIMEOUT_MS = 3200;
+
+  const msgEl = document.getElementById('msg');
+  const listEl = document.getElementById('list');
+  const hintEl = document.getElementById('hint');
+  const modeTag = document.getElementById('modeTag');
+  const retryBtn = document.getElementById('retryBtn');
+  const pickBtn = document.getElementById('pickBtn');
+
+  function buildTargetUrl(base) {
+    const clean = new URLSearchParams(location.search);
+    clean.delete('pick');
+    clean.delete('fast');
+    const qs = clean.toString();
+    const hash = location.hash === '#pick' ? '' : location.hash;
+    return base + '/' + (qs ? '?' + qs : '') + hash;
+  }
+
+  const rowEls = new Map();
+  function renderRows() {
+    listEl.innerHTML = '';
+    for (const node of NODES) {
+      const a = document.createElement('a');
+      a.className = 'row';
+      a.href = buildTargetUrl(node.url);
+      a.innerHTML =
+        '<div class="left"><span class="dot"></span><div>' +
+        '<div class="name">' + node.name + '</div>' +
+        '<div class="host">' + node.url.replace('https://', '') + '</div>' +
+        '</div></div><span class="ms">偵測中…</span>';
+      listEl.appendChild(a);
+      rowEls.set(node.name, {
+        dot: a.querySelector('.dot'),
+        ms: a.querySelector('.ms')
+      });
+    }
+  }
+
+  function setRowState(name, state, text) {
+    const el = rowEls.get(name);
+    if (!el) return;
+    el.dot.className = 'dot ' + (state || '');
+    el.ms.className = 'ms ' + (state || '');
+    el.ms.textContent = text;
+  }
+
+  async function probeNode(node, signal) {
+    const t0 = performance.now();
+    const res = await fetch(node.url + '/api/auth?_=' + Date.now(), {
+      mode: 'cors',
+      cache: 'no-store',
+      credentials: 'omit',
+      signal
+    });
+    if (res.status !== 200 && res.status !== 401) {
+      throw new Error('HTTP ' + res.status);
+    }
+    const data = await res.json();
+    if (!data || typeof data !== 'object' || !('requirePin' in data)) {
+      throw new Error('Bad JSON');
+    }
+    return { node, ms: Math.max(1, Math.round(performance.now() - t0)) };
+  }
+
+  let activeRun = 0;
+  let activeCtrl = null;
+  let activeWindowTimer = null;
+  let activeTimeoutTimer = null;
+
+  function cancelRun() {
+    if (activeWindowTimer) { clearTimeout(activeWindowTimer); activeWindowTimer = null; }
+    if (activeTimeoutTimer) { clearTimeout(activeTimeoutTimer); activeTimeoutTimer = null; }
+    if (activeCtrl) { try { activeCtrl.abort(); } catch (_) {} activeCtrl = null; }
+  }
+
+  function run() {
+    cancelRun();
+    const runId = ++activeRun;
+    renderRows();
+    hintEl.classList.remove('show');
+    modeTag.textContent = pickMode ? '手動模式' : (fastMode ? '極速優先' : '隨機分流');
+    pickBtn.textContent = pickMode ? '切回自動跳轉' : '手動選擇';
+    msgEl.textContent = '正在同步探測 ' + NODES.length + ' 台節點…';
+
+    const ctrl = new AbortController();
+    activeCtrl = ctrl;
+    activeTimeoutTimer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+
+    const alive = [];
+    let settled = 0;
+    let redirected = false;
+
+    function finishAndRedirect() {
+      if (runId !== activeRun || redirected || pickMode || alive.length === 0) return;
+      redirected = true;
+      cancelRun();
+      const chosen = alive[Math.floor(Math.random() * alive.length)];
+      msgEl.textContent = '已選中 ' + chosen.node.name + '（' + chosen.ms + ' ms），正在進入…';
+      location.replace(buildTargetUrl(chosen.node.url));
+    }
+
+    function onSettled() {
+      if (runId !== activeRun) return;
+      settled++;
+      if (!pickMode && !redirected && alive.length > 0 && settled === NODES.length) {
+        finishAndRedirect();
+        return;
+      }
+      if (settled === NODES.length) {
+        if (activeTimeoutTimer) { clearTimeout(activeTimeoutTimer); activeTimeoutTimer = null; }
+        if (alive.length === 0) {
+          msgEl.textContent = '目前找不到可用的 HIS Bridge 節點';
+          hintEl.classList.add('show');
+        } else if (pickMode) {
+          msgEl.textContent = '共 ' + alive.length + ' / ' + NODES.length + ' 台在線，請點選進入';
+        }
+      }
+    }
+
+    for (const node of NODES) {
+      probeNode(node, ctrl.signal).then(res => {
+        if (runId !== activeRun) return;
+        alive.push(res);
+        setRowState(node.name, 'ok', res.ms + ' ms');
+        if (!pickMode && !redirected && alive.length === 1) {
+          if (WINDOW_MS === 0) {
+            finishAndRedirect();
+            return;
+          }
+          activeWindowTimer = setTimeout(finishAndRedirect, WINDOW_MS);
+        }
+        onSettled();
+      }).catch(() => {
+        if (runId !== activeRun) return;
+        setRowState(node.name, 'err', '無回應');
+        onSettled();
+      });
+    }
+  }
+
+  retryBtn.addEventListener('click', run);
+  pickBtn.addEventListener('click', () => {
+    pickMode = !pickMode;
+    run();
+  });
+
+  run();
+})();
+</script>
+</body>
+</html>
