@@ -152,13 +152,27 @@
     return [primaryUrl, ...rest];
   }
 
-  function buildBootstrappedHtml(rawHtml, primaryNode) {
-    const order = buildOrder(primaryNode.url);
+  function scoreHtmlVersion(html) {
+    let score = 0;
+    if (html.indexOf('data-nav="codes"') >= 0) score += 1000000;
+    if (html.indexOf('data-cflt="surgery"') >= 0) score += 500000;
+    if (html.indexOf('HospitalEUDC') >= 0) score += 200000;
+    score += html.length;
+    return score;
+  }
+
+  function buildBootstrappedHtml(rawHtml, apiPrimaryNode, uiNode) {
+    // API 查詢以隨機挑中的 apiPrimaryNode 優先，若遇舊版缺少端點(404)或斷線(502-504)則優先退回最新版 uiNode 與其餘節點
+    const order = [apiPrimaryNode.url];
+    if (uiNode && uiNode.url !== apiPrimaryNode.url) order.push(uiNode.url);
+    for (const u of buildOrder(apiPrimaryNode.url)) {
+      if (order.indexOf(u) < 0) order.push(u);
+    }
     const fontSrc = order
       .map(u => 'url("' + u + '/fonts/hospital-eudc.ttf") format("truetype")')
       .join(',');
 
-    // 1. 最早注入：攔截相對路徑 /api/* 與 /fonts/* 導向選中的節點，並支援中途斷線自動切換備援節點
+    // 1. 最早注入：攔截相對路徑 /api/* 與 /fonts/* 導向選中的節點，並支援中途斷線或端點不存在自動切換備援節點
     const earlyScript =
       '<link rel="manifest" href="/his-bridge/manifest.webmanifest">' +
       '<link rel="icon" type="image/png" href="/his-bridge/favicon.png">' +
@@ -170,17 +184,19 @@
         'const NODES = ' + JSON.stringify(order) + ';' +
         'let active = NODES[0];' +
         'window.__HIS_BRIDGE_NODE = active;' +
+        'window.__HIS_BRIDGE_UI_NODE = ' + JSON.stringify((uiNode || apiPrimaryNode).url) + ';' +
         'const origFetch = window.fetch.bind(window);' +
         'window.fetch = async function(input, init) {' +
           'const raw = typeof input === "string" ? input : (input && input.url ? input.url : "");' +
           'if (typeof raw === "string" && (raw.startsWith("/api/") || raw.startsWith("/fonts/"))) {' +
             'const tryList = [active, ...NODES.filter(u => u !== active)];' +
             'let lastErr;' +
-            'for (const base of tryList) {' +
+            'for (let i = 0; i < tryList.length; i++) {' +
+              'const base = tryList[i];' +
               'try {' +
                 'const opts = Object.assign({}, init || {}, { mode: "cors" });' +
                 'const resp = await origFetch(base + raw, opts);' +
-                'if (resp.status >= 502 && resp.status <= 504) { lastErr = new Error("HTTP " + resp.status); continue; }' +
+                'if ((resp.status >= 502 && resp.status <= 504) || (resp.status === 404 && i < tryList.length - 1)) { lastErr = new Error("HTTP " + resp.status); continue; }' +
                 'if (base !== active) { active = base; window.__HIS_BRIDGE_NODE = base; }' +
                 'return resp;' +
               '} catch (e) { lastErr = e; }' +
@@ -217,31 +233,44 @@
     return patched;
   }
 
-  async function bootNode(node, ms) {
-    if (forceRedirect) {
-      location.replace(node.url + '/');
-      return;
-    }
-    msgEl.textContent = '已選中 ' + node.name + (ms ? '（' + ms + ' ms）' : '') + '，載入介面中…';
+  async function fetchNodeHtml(node, timeoutMs) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 5000);
       const res = await fetch(node.url + '/?_=' + Date.now(), {
         mode: 'cors',
         cache: 'no-store',
         credentials: 'omit',
         signal: ctrl.signal
       });
-      clearTimeout(t);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const html = await res.text();
       if (!html || html.indexOf('<html') === -1) throw new Error('Invalid HTML');
-      const patched = buildBootstrappedHtml(html, node);
+      return { node, html, score: scoreHtmlVersion(html) };
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  async function bootNode(node, ms, aliveList) {
+    if (forceRedirect) {
+      location.replace(node.url + '/');
+      return;
+    }
+    const candidates = (aliveList && aliveList.length > 0) ? aliveList.map(x => x.node) : [node];
+    msgEl.textContent = '已選中 ' + node.name + (ms ? '（' + ms + ' ms）' : '') + '，載入最新版介面…';
+    try {
+      // 同步向所有活著的節點拉取介面，永遠採用最新／最完整版本的 UI（避免抽到舊版電腦）
+      const results = await Promise.all(candidates.map(n => fetchNodeHtml(n, 3500).catch(() => null)));
+      const valid = results.filter(Boolean);
+      if (!valid.length) throw new Error('No HTML');
+      valid.sort((a, b) => b.score - a.score);
+      const best = valid[0];
+      const patched = buildBootstrappedHtml(best.html, node, best.node);
       document.open();
       document.write(patched);
       document.close();
     } catch (_) {
-      // 若該節點不支援根目錄 CORS，自動退回直接跳轉
       location.replace(node.url + '/');
     }
   }
@@ -279,7 +308,7 @@
       launched = true;
       cancelRun();
       const chosen = lastAlive[Math.floor(Math.random() * lastAlive.length)];
-      bootNode(chosen.node, chosen.ms);
+      bootNode(chosen.node, chosen.ms, lastAlive);
     }
 
     function onSettled() {
