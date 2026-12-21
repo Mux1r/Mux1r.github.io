@@ -77,14 +77,17 @@
     { name: 'wpb265', url: 'https://wpb265.tail54a813.ts.net' },
     { name: 'wpi018', url: 'https://wpi018.tail54a813.ts.net' }
   ];
+  const LOCAL_NODE = { name: '本機', url: 'http://127.0.0.1:8080' };
 
   const params = new URLSearchParams(location.search);
   let pickMode = params.has('pick') || location.hash === '#pick';
   const fastMode = params.has('fast');
   const forceRedirect = params.has('redirect');
-  // 第一台回應後最多等 150ms 收集其他活著的節點，再隨機抽一台
-  const WINDOW_MS = fastMode ? 0 : 150;
-  const TIMEOUT_MS = 3200;
+  // 第一台回應後最多等 120ms 收集其他活著的節點，再挑選最快／隨機一台
+  const WINDOW_MS = fastMode ? 0 : 120;
+  // 行動網路透過 Tailscale DERP 冷喚醒常需 3.5~6 秒，拉長至 8 秒並支援一次自動重試
+  const TIMEOUT_MS = 8000;
+  const MAX_AUTO_RETRY = 1;
 
   const msgEl = document.getElementById('msg');
   const listEl = document.getElementById('list');
@@ -127,22 +130,38 @@
     el.ms.textContent = text;
   }
 
-  async function probeNode(node, signal) {
+  async function probeNode(node, signal, timeoutOverrideMs) {
     const t0 = performance.now();
-    const res = await fetch(node.url + '/api/auth?_=' + Date.now(), {
-      mode: 'cors',
-      cache: 'no-store',
-      credentials: 'omit',
-      signal
-    });
-    if (res.status !== 200 && res.status !== 401) {
-      throw new Error('HTTP ' + res.status);
+    let localCtrl = null;
+    let timer = null;
+    let useSignal = signal;
+    if (timeoutOverrideMs) {
+      localCtrl = new AbortController();
+      useSignal = localCtrl.signal;
+      if (signal) {
+        if (signal.aborted) localCtrl.abort();
+        else signal.addEventListener('abort', () => localCtrl.abort(), { once: true });
+      }
+      timer = setTimeout(() => localCtrl.abort(), timeoutOverrideMs);
     }
-    const data = await res.json();
-    if (!data || typeof data !== 'object' || !('requirePin' in data)) {
-      throw new Error('Bad JSON');
+    try {
+      const res = await fetch(node.url + '/api/auth?_=' + Date.now(), {
+        mode: 'cors',
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: useSignal
+      });
+      if (res.status !== 200 && res.status !== 401) {
+        throw new Error('HTTP ' + res.status);
+      }
+      const data = await res.json();
+      if (!data || typeof data !== 'object' || !('requirePin' in data)) {
+        throw new Error('Bad JSON');
+      }
+      return { node, ms: Math.max(1, Math.round(performance.now() - t0)) };
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    return { node, ms: Math.max(1, Math.round(performance.now() - t0)) };
   }
 
   function buildOrder(primaryUrl) {
@@ -151,20 +170,13 @@
       const j = Math.floor(Math.random() * (i + 1));
       [rest[i], rest[j]] = [rest[j], rest[i]];
     }
-    return [primaryUrl, ...rest];
-  }
-
-  function scoreHtmlVersion(html) {
-    let score = 0;
-    if (html.indexOf('data-nav="codes"') >= 0) score += 1000000;
-    if (html.indexOf('data-cflt="surgery"') >= 0) score += 500000;
-    if (html.indexOf('HospitalEUDC') >= 0) score += 200000;
-    score += html.length;
-    return score;
+    const list = [primaryUrl, ...rest];
+    if (primaryUrl !== LOCAL_NODE.url) list.push(LOCAL_NODE.url);
+    return list;
   }
 
   function buildBootstrappedHtml(rawHtml, apiPrimaryNode, uiNode) {
-    // API 查詢以隨機挑中的 apiPrimaryNode 優先，若遇舊版缺少端點(404)或斷線(502-504)則優先退回最新版 uiNode 與其餘節點
+    // API 查詢以選中的 apiPrimaryNode 優先，若遇逾時／斷線／404 自動切換備援節點
     const order = [apiPrimaryNode.url];
     if (uiNode && uiNode.url !== apiPrimaryNode.url) order.push(uiNode.url);
     for (const u of buildOrder(apiPrimaryNode.url)) {
@@ -174,7 +186,7 @@
       .map(u => 'url("' + u + '/fonts/hospital-eudc.ttf") format("truetype")')
       .join(',');
 
-    // 1. 最早注入：攔截相對路徑 /api/* 與 /fonts/* 導向選中的節點，並支援中途斷線或端點不存在自動切換備援節點
+    // 1. 最早注入：攔截相對路徑 /api/* 與 /fonts/* 導向選中的節點，並加上單節點逾時保護與自動容錯切換
     const earlyScript =
       '<link rel="manifest" href="/his-bridge/manifest.webmanifest">' +
       '<link rel="icon" type="image/png" href="/his-bridge/favicon.png">' +
@@ -188,20 +200,41 @@
         'window.__HIS_BRIDGE_NODE = active;' +
         'window.__HIS_BRIDGE_UI_NODE = ' + JSON.stringify((uiNode || apiPrimaryNode).url) + ';' +
         'const origFetch = window.fetch.bind(window);' +
+        'function timeoutFor(path) {' +
+          'if (path.startsWith("/api/gmr/")) return 180000;' +
+          'if (path.startsWith("/api/auth") || path.startsWith("/api/admin/status")) return 5000;' +
+          'if (path.startsWith("/api/mo/patient-detail")) return 25000;' +
+          'return 12000;' +
+        '}' +
         'window.fetch = async function(input, init) {' +
           'const raw = typeof input === "string" ? input : (input && input.url ? input.url : "");' +
           'if (typeof raw === "string" && (raw.startsWith("/api/") || raw.startsWith("/fonts/"))) {' +
             'const tryList = [active, ...NODES.filter(u => u !== active)];' +
+            'const perNodeMs = timeoutFor(raw);' +
             'let lastErr;' +
             'for (let i = 0; i < tryList.length; i++) {' +
               'const base = tryList[i];' +
+              'const ctrl = new AbortController();' +
+              'const timer = setTimeout(() => ctrl.abort(), perNodeMs);' +
+              'const extSig = init && init.signal;' +
+              'const onExtAbort = () => ctrl.abort();' +
+              'if (extSig) {' +
+                'if (extSig.aborted) { clearTimeout(timer); throw new DOMException("Aborted", "AbortError"); }' +
+                'extSig.addEventListener("abort", onExtAbort, { once: true });' +
+              '}' +
               'try {' +
-                'const opts = Object.assign({}, init || {}, { mode: "cors" });' +
+                'const opts = Object.assign({}, init || {}, { mode: "cors", signal: ctrl.signal });' +
                 'const resp = await origFetch(base + raw, opts);' +
                 'if ((resp.status >= 502 && resp.status <= 504) || (resp.status === 404 && i < tryList.length - 1)) { lastErr = new Error("HTTP " + resp.status); continue; }' +
                 'if (base !== active) { active = base; window.__HIS_BRIDGE_NODE = base; }' +
                 'return resp;' +
-              '} catch (e) { lastErr = e; }' +
+              '} catch (e) {' +
+                'if (extSig && extSig.aborted) throw e;' +
+                'lastErr = e;' +
+              '} finally {' +
+                'clearTimeout(timer);' +
+                'if (extSig) extSig.removeEventListener("abort", onExtAbort);' +
+              '}' +
             '}' +
             'throw lastErr || new Error("無法連線任何 HIS Bridge 節點");' +
           '}' +
@@ -248,7 +281,7 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const html = await res.text();
       if (!html || html.indexOf('<html') === -1) throw new Error('Invalid HTML');
-      return { node, html, score: scoreHtmlVersion(html) };
+      return { node, html };
     } finally {
       clearTimeout(t);
     }
@@ -259,44 +292,56 @@
       location.replace(node.url + '/');
       return;
     }
-    const candidates = (aliveList && aliveList.length > 0) ? aliveList.map(x => x.node) : [node];
-    msgEl.textContent = '已選中 ' + node.name + (ms ? '（' + ms + ' ms）' : '') + '，載入最新版介面…';
-    try {
-      // 同步向所有活著的節點拉取介面，永遠採用最新／最完整版本的 UI（避免抽到舊版電腦）
-      const results = await Promise.all(candidates.map(n => fetchNodeHtml(n, 3500).catch(() => null)));
-      const valid = results.filter(Boolean);
-      if (!valid.length) throw new Error('No HTML');
-      valid.sort((a, b) => b.score - a.score);
-      const best = valid[0];
-      const patched = buildBootstrappedHtml(best.html, node, best.node);
-      document.open();
-      document.write(patched);
-      document.close();
-    } catch (_) {
-      location.replace(node.url + '/');
+    // 優先從最快回應的那一台直接拉介面（避免行動網路同時對多台拉取 175KB HTML 造成 DERP 塞車與等待最慢節點）
+    const ordered = [node];
+    if (aliveList && aliveList.length > 0) {
+      const sorted = [...aliveList].sort((a, b) => a.ms - b.ms);
+      for (const x of sorted) {
+        if (!ordered.some(n => n.url === x.node.url)) ordered.push(x.node);
+      }
     }
+    msgEl.textContent = '已連線 ' + node.name + (ms ? '（' + ms + ' ms）' : '') + '，載入介面中…';
+    for (let i = 0; i < ordered.length; i++) {
+      const target = ordered[i];
+      try {
+        if (i > 0) msgEl.textContent = '改從 ' + target.name + ' 載入介面…';
+        const res = await fetchNodeHtml(target, 7000);
+        const patched = buildBootstrappedHtml(res.html, target, target);
+        document.open();
+        document.write(patched);
+        document.close();
+        return;
+      } catch (_) {
+        // 嘗試下一個在線節點
+      }
+    }
+    location.replace(node.url + '/');
   }
 
   let activeRun = 0;
   let activeCtrl = null;
   let activeWindowTimer = null;
   let activeTimeoutTimer = null;
+  let activeRetryTimer = null;
 
   function cancelRun() {
     if (activeWindowTimer) { clearTimeout(activeWindowTimer); activeWindowTimer = null; }
     if (activeTimeoutTimer) { clearTimeout(activeTimeoutTimer); activeTimeoutTimer = null; }
+    if (activeRetryTimer) { clearTimeout(activeRetryTimer); activeRetryTimer = null; }
     if (activeCtrl) { try { activeCtrl.abort(); } catch (_) {} activeCtrl = null; }
   }
 
-  function run() {
+  function run(attempt = 0) {
     cancelRun();
     const runId = ++activeRun;
     lastAlive = [];
     renderRows();
     hintEl.classList.remove('show');
-    modeTag.textContent = pickMode ? '手動模式' : (fastMode ? '極速優先' : '隨機分流');
+    modeTag.textContent = pickMode ? '手動模式' : (fastMode ? '極速優先' : '自動分流');
     pickBtn.textContent = pickMode ? '切回自動進入' : '手動選擇';
-    msgEl.textContent = '正在同步探測 ' + NODES.length + ' 台節點…';
+    msgEl.textContent = attempt > 0
+      ? '正在喚醒 Tailscale 連線，自動重試中…'
+      : '正在同步探測可用節點…';
 
     const ctrl = new AbortController();
     activeCtrl = ctrl;
@@ -309,8 +354,11 @@
       if (runId !== activeRun || launched || pickMode || lastAlive.length === 0) return;
       launched = true;
       cancelRun();
-      const chosen = lastAlive[Math.floor(Math.random() * lastAlive.length)];
-      bootNode(chosen.node, chosen.ms, lastAlive);
+      // 優先選擇最快回應的前兩台隨機分流，避開卡頓節點
+      const sorted = [...lastAlive].sort((a, b) => a.ms - b.ms);
+      const pool = fastMode ? [sorted[0]] : sorted.slice(0, Math.min(2, sorted.length));
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      bootNode(chosen.node, chosen.ms, sorted);
     }
 
     function onSettled() {
@@ -323,12 +371,29 @@
       if (settled === NODES.length) {
         if (activeTimeoutTimer) { clearTimeout(activeTimeoutTimer); activeTimeoutTimer = null; }
         if (lastAlive.length === 0) {
+          if (!pickMode && attempt < MAX_AUTO_RETRY) {
+            msgEl.textContent = '連線暖機中，自動重新偵測…';
+            activeRetryTimer = setTimeout(() => {
+              if (runId === activeRun) run(attempt + 1);
+            }, 500);
+            return;
+          }
           msgEl.textContent = '目前找不到可用的 HIS Bridge 節點';
           hintEl.classList.add('show');
         } else if (pickMode) {
           msgEl.textContent = '共 ' + lastAlive.length + ' / ' + NODES.length + ' 台在線，請點選進入';
         }
       }
+    }
+
+    // 院內本機快速探測（開著 tdh 或本機 his-bridge 時免 Tailscale 直接秒進）
+    if (!pickMode) {
+      probeNode(LOCAL_NODE, ctrl.signal, 450).then(res => {
+        if (runId !== activeRun || launched || pickMode) return;
+        launched = true;
+        cancelRun();
+        bootNode(res.node, res.ms, [res]);
+      }).catch(() => {});
     }
 
     for (const node of NODES) {
@@ -352,13 +417,13 @@
     }
   }
 
-  retryBtn.addEventListener('click', run);
+  retryBtn.addEventListener('click', () => run(0));
   pickBtn.addEventListener('click', () => {
     pickMode = !pickMode;
-    run();
+    run(0);
   });
 
-  run();
+  run(0);
 })();
 </script>
 </body>
