@@ -1,7 +1,7 @@
 {
   "id": "/his-bridge/",
-  "name": "Synaphis 院內",
-  "short_name": "Synaphis 院內",
+  "name": "Pons 院內",
+  "short_name": "Pons 院內",
   "description": "HIS 臨床查詢固定入口（自動隨機分流與造字支援）",
   "start_url": "/his-bridge/",
   "scope": "/his-bridge/",
