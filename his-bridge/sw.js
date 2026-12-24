@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'his-bridge-shell-v7';
+const SHELL_CACHE = 'his-bridge-shell-v8';
 const FONT_CACHE = 'his-bridge-font-v1';
 const FONT_KEY = '/his-bridge/__cached_hospital_eudc.ttf';
 
@@ -9,7 +9,11 @@ const SHELL_ASSETS = [
   '/his-bridge/icon-192.png',
   '/his-bridge/icon-512.png',
   '/his-bridge/apple-touch-icon.png',
-  '/his-bridge/favicon.png'
+  '/his-bridge/favicon.png',
+  '/his-bridge/pro-manifest.webmanifest',
+  '/his-bridge/pro-icon-192.png',
+  '/his-bridge/pro-apple-touch-icon.png',
+  '/his-bridge/pro-favicon.png'
 ];
 
 self.addEventListener('install', event => {

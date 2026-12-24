@@ -18,6 +18,20 @@ document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, 
 <link rel="manifest" href="/his-bridge/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/his-bridge/favicon.png">
 <link rel="apple-touch-icon" href="/his-bridge/apple-touch-icon.png">
+<!-- 圖示風格：專用連結帶 ?icon=；已安裝的 app 以自己存過的為準。介面載入後由 Synaphis 自己接手 -->
+<script>
+(function () {
+  try {
+    var key = 'synaphis_icon_style', saved = localStorage.getItem(key);
+    var asked = new URLSearchParams(location.search).get('icon');
+    var standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    if ((asked === 'pro' || asked === 'mascot') && !(standalone && saved)) localStorage.setItem(key, saved = asked);
+    if (saved === 'pro') document.querySelectorAll('link[href^="/his-bridge/"]').forEach(function (l) {
+      l.setAttribute('href', l.getAttribute('href').replace('/his-bridge/', '/his-bridge/pro-'));
+    });
+  } catch (e) {}
+})();
+</script>
 <link rel="preconnect" href="https://wpb005.tail54a813.ts.net" crossorigin>
 <link rel="preconnect" href="https://wpb128.tail54a813.ts.net" crossorigin>
 <link rel="preconnect" href="https://wpb265.tail54a813.ts.net" crossorigin>
@@ -58,6 +72,7 @@ document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, 
   <div class="top">
     <div class="brand">
       <img src="/his-bridge/icon-192.png" alt="">
+      <script>try { if (localStorage.getItem('synaphis_icon_style') === 'pro') document.currentScript.previousElementSibling.src = '/his-bridge/pro-icon-192.png'; } catch (e) {}</script>
       <h1>Synap<span style="color:var(--ok)">his</span> 院內</h1>
     </div>
     <span class="tag" id="modeTag">隨機分流</span>
