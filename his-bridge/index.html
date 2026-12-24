@@ -7,9 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Pons 院內">
+<meta name="apple-mobile-web-app-title" content="Synaphis 院內">
 <meta name="theme-color" content="#4a7c7e">
-<title>Pons 院內</title>
+<title>Synaphis 院內</title>
 <link rel="manifest" href="/his-bridge/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/his-bridge/favicon.png">
 <link rel="apple-touch-icon" href="/his-bridge/apple-touch-icon.png">
@@ -53,7 +53,7 @@
   <div class="top">
     <div class="brand">
       <img src="/his-bridge/icon-192.png" alt="">
-      <h1>Pons 院內</h1>
+      <h1>Synap<span style="color:var(--ok)">his</span> 院內</h1>
     </div>
     <span class="tag" id="modeTag">隨機分流</span>
   </div>
@@ -63,7 +63,7 @@
     <button class="primary" id="retryBtn" type="button">重新偵測</button>
     <button id="pickBtn" type="button">手動選擇</button>
   </div>
-  <p class="hint" id="hint">所有節點皆未回應。請確認手機／電腦已開啟 <b>Tailscale</b>，且醫院端至少有一台 Pons 節點運行中；也可以直接點上方任一節點嘗試連線。</p>
+  <p class="hint" id="hint">所有節點皆未回應。請確認手機／電腦已開啟 <b>Tailscale</b>，且醫院端至少有一台 Synaphis 節點運行中；也可以直接點上方任一節點嘗試連線。</p>
 </main>
 <script>
 (() => {
@@ -192,7 +192,7 @@
       '<link rel="icon" type="image/png" href="/his-bridge/favicon.png">' +
       '<link rel="apple-touch-icon" href="/his-bridge/apple-touch-icon.png">' +
       '<meta name="mobile-web-app-capable" content="yes">' +
-      '<meta name="apple-mobile-web-app-title" content="Pons 院內">' +
+      '<meta name="apple-mobile-web-app-title" content="Synaphis 院內">' +
       '<script>' +
       '(() => {' +
         'const NODES = ' + JSON.stringify(order) + ';' +
@@ -236,7 +236,7 @@
                 'if (extSig) extSig.removeEventListener("abort", onExtAbort);' +
               '}' +
             '}' +
-            'throw lastErr || new Error("無法連線任何 Pons 節點");' +
+            'throw lastErr || new Error("無法連線任何 Synaphis 節點");' +
           '}' +
           'return origFetch(input, init);' +
         '};' +
@@ -378,7 +378,7 @@
             }, 500);
             return;
           }
-          msgEl.textContent = '目前找不到可用的 Pons 節點';
+          msgEl.textContent = '目前找不到可用的 Synaphis 節點';
           hintEl.classList.add('show');
         } else if (pickMode) {
           msgEl.textContent = '共 ' + lastAlive.length + ' / ' + NODES.length + ' 台在線，請點選進入';
