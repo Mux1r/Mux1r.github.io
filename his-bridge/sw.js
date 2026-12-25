@@ -10,6 +10,8 @@ const SHELL_ASSETS = [
   '/his-bridge/icon-512.png',
   '/his-bridge/apple-touch-icon.png',
   '/his-bridge/favicon.png',
+  '/his-bridge/splash.webp',
+  '/his-bridge/splash-pro.webp',
   '/his-bridge/pro-manifest.webmanifest',
   '/his-bridge/pro-icon-192.png',
   '/his-bridge/pro-apple-touch-icon.png',
