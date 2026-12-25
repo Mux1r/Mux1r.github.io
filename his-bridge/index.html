@@ -43,8 +43,8 @@ document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, 
   [data-theme=dark]{--bg:#0f1319;--wash-a:#ffa63a42;--wash-b:#2b93c461;--card:#1d2328;--line:#303840;--ink:#e6e9ec;--ink2:#949da5;--ok:#88cadd;--warn:#e0aa58;--err:#e06c6c;--btn:#88cadd;--btn-ink:#111}
   *{box-sizing:border-box;margin:0;padding:0}
   body{min-height:100dvh;display:grid;place-items:center;padding:20px;background:linear-gradient(var(--bg),transparent 2.5rem),radial-gradient(10rem 10rem at 0 1rem,var(--wash-a),transparent),radial-gradient(14rem 14rem at 100% 0,var(--wash-b),transparent) var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
-  /* 找節點通常不到半秒，太快出現又消失會像閃一下，等久一點才淡入 */
-  .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px;animation:appear .25s .4s backwards}
+  /* 找節點通常不到半秒，之後 Synaphis 的開場標誌就會出現；等久一點才淡入，才不會先閃過這張卡 */
+  .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px;animation:appear .25s 1s backwards}
   @keyframes appear{from{opacity:0}}
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
   .brand{display:flex;align-items:center;gap:10px}
