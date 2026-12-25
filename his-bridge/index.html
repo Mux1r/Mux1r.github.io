@@ -13,7 +13,7 @@ document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, 
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Synaphis 院內">
-<meta name="theme-color" content="#1a7084">
+<meta name="theme-color">
 <title>Synaphis 院內</title>
 <link rel="manifest" href="/his-bridge/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/his-bridge/favicon.png">
@@ -39,10 +39,10 @@ document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, 
 <link rel="preconnect" href="https://wpb265.tail54a813.ts.net" crossorigin>
 <link rel="preconnect" href="https://wpi018.tail54a813.ts.net" crossorigin>
 <style>
-  :root{--bg:#f4f7fa;--card:#fff;--line:#e5e2db;--ink:#2a2a28;--ink2:#73726c;--ok:#1a7084;--warn:#c48a3b;--err:#b05b52;--btn:#1a7084;--btn-ink:#fff}
-  @media(prefers-color-scheme:dark){:root{--bg:#13171b;--card:#1d2328;--line:#303840;--ink:#eeede8;--ink2:#a09f98;--ok:#88cadd;--warn:#e0aa58;--err:#e06c6c;--btn:#88cadd;--btn-ink:#111}}
+  :root{--bg:#f7f9fc;--wash-a:#ffb74a75;--wash-b:#74d6f066;--card:#fff;--line:#e5e2db;--ink:#2a2a28;--ink2:#73726c;--ok:#1a7084;--warn:#c48a3b;--err:#b05b52;--btn:#1a7084;--btn-ink:#fff}
+  [data-theme=dark]{--bg:#0f1319;--wash-a:#f0b45a1f;--wash-b:#62a8c242;--card:#1d2328;--line:#303840;--ink:#eeede8;--ink2:#a09f98;--ok:#88cadd;--warn:#e0aa58;--err:#e06c6c;--btn:#88cadd;--btn-ink:#111}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
+  body{min-height:100dvh;display:grid;place-items:center;padding:20px;background:linear-gradient(var(--bg),transparent 2.5rem),radial-gradient(14rem 16rem at 0 1rem,var(--wash-a),transparent),radial-gradient(24rem 18rem at 15rem 0,var(--wash-b),transparent) var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
   /* 找節點通常不到半秒，太快出現又消失會像閃一下，等久一點才淡入 */
   .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px;animation:appear .25s .4s backwards}
   @keyframes appear{from{opacity:0}}
@@ -70,6 +70,11 @@ document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, 
   .hint{margin-top:12px;font-size:12px;color:var(--ink2);line-height:1.5;display:none}
   .hint.show{display:block}
 </style>
+<script>
+// 和 Synaphis 讀同一個深淺色設定、用同一個背景，載入介面時才不會換底色
+document.documentElement.dataset.theme = localStorage.getItem('his_theme') || 'dark';
+document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+</script>
 </head>
 <body>
 <main class="box">

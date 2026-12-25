@@ -7,8 +7,8 @@
   "scope": "/his-bridge/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f4f7fa",
-  "theme_color": "#2a6c9c",
+  "background_color": "#f7f9fc",
+  "theme_color": "#1a7084",
   "icons": [
     {
       "src": "/his-bridge/icon-192.png",
