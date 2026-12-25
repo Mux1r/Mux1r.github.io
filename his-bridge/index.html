@@ -43,7 +43,9 @@ document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, 
   @media(prefers-color-scheme:dark){:root{--bg:#13171b;--card:#1d2328;--line:#303840;--ink:#eeede8;--ink2:#a09f98;--ok:#88cadd;--warn:#e0aa58;--err:#e06c6c;--btn:#88cadd;--btn-ink:#111}}
   *{box-sizing:border-box;margin:0;padding:0}
   body{min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
-  .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px}
+  /* 找節點通常不到半秒，太快出現又消失會像閃一下，等久一點才淡入 */
+  .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px;animation:appear .25s .4s backwards}
+  @keyframes appear{from{opacity:0}}
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
   .brand{display:flex;align-items:center;gap:10px}
   .brand img{width:32px;height:32px;border-radius:8px;display:block}
