@@ -18,6 +18,8 @@ document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, 
 <link rel="manifest" href="/his-bridge/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/his-bridge/favicon.png">
 <link rel="apple-touch-icon" href="/his-bridge/apple-touch-icon.png">
+<!-- 安裝視窗：這個事件通常在介面載入前就到，先接住，Synaphis 的「安裝」才打得開 -->
+<script>addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__installPrompt = e; });</script>
 <!-- 圖示風格：專用連結帶 ?icon=；已安裝的 app 以自己存過的為準。介面載入後由 Synaphis 自己接手 -->
 <script>
 (function () {
