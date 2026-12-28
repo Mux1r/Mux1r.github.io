@@ -28,7 +28,7 @@ document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, 
     var asked = new URLSearchParams(location.search).get('icon');
     var standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
     if ((asked === 'pro' || asked === 'mascot') && !(standalone && saved)) localStorage.setItem(key, saved = asked);
-    if (saved === 'pro') document.querySelectorAll('link[href^="/his-bridge/"]').forEach(function (l) {
+    if (saved !== 'mascot') document.querySelectorAll('link[href^="/his-bridge/"]').forEach(function (l) {
       l.setAttribute('href', l.getAttribute('href').replace('/his-bridge/', '/his-bridge/pro-'));
     });
   } catch (e) {}
@@ -104,8 +104,8 @@ document.querySelector('meta[name=theme-color]').content = getComputedStyle(docu
 </div>
 <script>
 (function () {
-  var el = document.getElementById('splash'), pro = false;
-  try { pro = localStorage.getItem('synaphis_icon_style') === 'pro'; } catch (e) {}
+  var el = document.getElementById('splash'), pro = true;
+  try { pro = localStorage.getItem('synaphis_icon_style') !== 'mascot'; } catch (e) {}
   el.querySelector('img').src = pro ? '/his-bridge/splash-pro.webp' : '/his-bridge/splash.webp';
   // 入口頁換成 Synaphis 時接著原本的時間播，不重新淡入、轉圈不跳
   var start = window.__splashAt = window.__splashAt || performance.now();
@@ -124,8 +124,8 @@ document.querySelector('meta[name=theme-color]').content = getComputedStyle(docu
 <main class="box">
   <div class="top">
     <div class="brand">
-      <img src="/his-bridge/icon-192.png" alt="">
-      <script>try { if (localStorage.getItem('synaphis_icon_style') === 'pro') document.currentScript.previousElementSibling.src = '/his-bridge/pro-icon-192.png'; } catch (e) {}</script>
+      <img src="/his-bridge/pro-icon-192.png" alt="">
+      <script>try { if (localStorage.getItem('synaphis_icon_style') === 'mascot') document.currentScript.previousElementSibling.src = '/his-bridge/icon-192.png'; } catch (e) {}</script>
       <h1><span class="brand-name">Syn<b>aph<i>i</i>s</b></span> 院內</h1>
     </div>
     <span class="tag" id="modeTag">隨機分流</span>

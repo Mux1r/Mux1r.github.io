@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'his-bridge-shell-v11';
+const SHELL_CACHE = 'his-bridge-shell-v12';
 const FONT_CACHE = 'his-bridge-font-v1';
 const FONT_KEY = '/his-bridge/__cached_hospital_eudc.ttf';
 
@@ -28,7 +28,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys => Promise.all(
       keys
-        .filter(k => k !== SHELL_CACHE && k !== FONT_CACHE)
+        .filter(k => k.startsWith('his-bridge-') && k !== SHELL_CACHE && k !== FONT_CACHE) // 同網域還有其他 app，只清自己的
         .map(k => caches.delete(k))
     )).then(() => self.clients.claim())
   );
