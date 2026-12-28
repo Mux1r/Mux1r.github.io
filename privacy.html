@@ -28,7 +28,7 @@
   <p>這一頁說明 <a href="https://github.com/Mux1r">Mux1r</a> 製作的小工具會使用哪些資料。每個專案用到的資料不同，請看各自的段落。</p>
   <ul>
     <li><a href="#roster-sync">roster-sync</a></li>
-    <li><a href="/HMSS/privacy.html">HMSS（另有專屬頁面）</a></li>
+    <li><a href="#rixvia">Rixvia（原名 HMSS）</a></li>
   </ul>
 
   <h2 id="roster-sync">roster-sync</h2>
@@ -48,6 +48,38 @@
 
   <h3>Google API 使用規範</h3>
   <p>roster-sync 對 Google API 取得資料的使用與傳輸，遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 服務使用者資料政策</a>，包括其中的「有限使用」要求。</p>
+
+  <h2 id="rixvia">Rixvia（原名 HMSS）</h2>
+  <p class="date">本段最後更新：2026 年 9 月 30 日（加入公用電腦登入與訪客 AI 額度）</p>
+
+  <p>Rixvia（原名 HMSS，院內藥品查詢系統，網址 <a href="https://mux1r.github.io/rixvia/">https://mux1r.github.io/rixvia/</a>）是給醫療專業人員查詢院內藥品的工具。這一段說明網站會收集哪些資料、存在哪裡、給誰用。網站沒有廣告，也沒有使用任何追蹤或分析工具，不會販售或分享你的資料給其他人做行銷。</p>
+
+  <h3>不登入時</h3>
+  <p>AI 建議的對話紀錄和外觀設定只存在你這台裝置的瀏覽器裡，不會傳到我們的伺服器，清除瀏覽器資料就會一起刪掉。收藏和自己的 AI 金鑰要登入後才能使用。</p>
+
+  <h3>用 Google 登入時</h3>
+  <ul>
+    <li><strong>從 Google 取得的資料</strong>：只有 email、名字和大頭貼，用來辨識你是誰。我們拿不到你的 Google 密碼，也不會讀取你的信件、雲端硬碟或其他 Google 資料。</li>
+    <li><strong>存到帳號的資料</strong>：你的收藏清單和 Groq AI 金鑰，讓你換裝置登入也能用。</li>
+    <li><strong>公用電腦或個人裝置</strong>：登入前要先選。選公用電腦時，登入狀態只存在目前的分頁，關掉分頁或閒置 30 分鐘就自動登出；下次有人打開網站時，上一位沒登出留下的收藏和 AI 紀錄也會被清掉。選個人裝置則會一直保持登入。</li>
+    <li><strong>登出</strong>：這台裝置上的收藏、AI 金鑰和 AI 諮詢紀錄會一起清掉，帳號裡的資料不受影響。</li>
+  </ul>
+  <p>登入與帳號資料由 <a href="https://supabase.com/privacy">Supabase</a> 保管，所以 Google 登入畫面會顯示「繼續前往 ○○○.supabase.co」。每個人只能讀寫自己的資料；網站管理者在後台看得到帳號資料，包括存進去的 AI 金鑰。介意的話可以不登入，資料就只留在你的裝置上。</p>
+
+  <h3>查詢內容會送到哪裡</h3>
+  <ul>
+    <li><strong>一般查藥</strong>：在你的瀏覽器裡比對，不會送出查詢內容。</li>
+    <li><strong>AI 輔助查詢</strong>：查詢文字會送到我們在 Supabase 的服務，再交給 <a href="https://openrouter.ai/privacy">OpenRouter</a> 轉成向量後比對，不會記錄你是誰。</li>
+    <li><strong>AI 建議（有自己的金鑰）</strong>：你輸入的病人狀況，會用你自己的 Groq 金鑰直接從瀏覽器送到 <a href="https://groq.com/privacy-policy/">Groq</a>，不經過我們的伺服器，適用 Groq 的隱私權政策。</li>
+    <li><strong>AI 建議（訪客額度）</strong>：沒有自己的金鑰時，內容會先送到我們在 Supabase 的服務，再用網站的金鑰轉給 Groq。我們不儲存查詢內容，只記錄這台裝置的隨機代碼、使用類別和時間，用來計算每小時的次數。</li>
+  </ul>
+  <p><strong>請不要輸入病人的姓名、病歷號、身分證字號等可以辨識個人的資料。</strong></p>
+
+  <h3>意見回報</h3>
+  <p>送出意見回報時，會存下你寫的訊息、附上的截圖、網站版本和瀏覽器類型；有登入的話也會附上你的 email，方便回覆。這些資料只有網站管理者看得到，只用來修正問題和改善網站。</p>
+
+  <h3>刪除資料</h3>
+  <p>想刪除帳號或帳號裡的資料，請在網站的控制中心使用「意見回報」告訴我們，註明登入用的 email，我們會在處理後回覆。</p>
 
   <h2>聯絡方式</h2>
   <p>有問題可以透過 <a href="https://github.com/Mux1r">GitHub 上的 Mux1r</a> 聯絡。</p>
