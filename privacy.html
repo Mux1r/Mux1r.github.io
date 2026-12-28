@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mux1r 專案隱私權政策</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f8fafc; --fg: #0f172a; --muted: #475569; --line: #e2e8f0; --accent: #0f766e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0c0c0e; --fg: #e4e4e7; --muted: #a1a1aa; --line: #27272a; --accent: #2dd4bf; }
+  }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.75 system-ui, -apple-system, "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.2rem; margin: 32px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1rem; margin: 20px 0 4px; }
+  p, li { color: var(--muted); }
+  strong { color: var(--fg); }
+  a { color: var(--accent); overflow-wrap: anywhere; }
+  .date { font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mux1r 專案隱私權政策</h1>
+  <p class="date">最後更新：2026 年 12 月 28 日</p>
+
+  <p>這一頁說明 <a href="https://github.com/Mux1r">Mux1r</a> 製作的小工具會使用哪些資料。每個專案用到的資料不同，請看各自的段落。</p>
+  <ul>
+    <li><a href="#roster-sync">roster-sync</a></li>
+    <li><a href="/HMSS/privacy.html">HMSS（另有專屬頁面）</a></li>
+  </ul>
+
+  <h2 id="roster-sync">roster-sync</h2>
+  <p><a href="/roster-sync/">roster-sync</a> 是作者自用的檔案同步工具，在作者自己的電腦上執行，沒有開放給其他人註冊或登入，也沒有廣告或追蹤工具。</p>
+
+  <h3>使用哪些 Google 資料</h3>
+  <ul>
+    <li><strong>Google 雲端硬碟</strong>：授權範圍是整個雲端硬碟，但程式只會列出指定資料夾裡的檔案資訊，用來找到並核對指定的那一個檔案，再更新它的內容。不會打開其他檔案，也不會刪除檔案。</li>
+    <li><strong>Gmail</strong>：只有寄信權限，用來在同步失敗或恢復時寄通知給使用者自己。程式不能讀取信件。</li>
+  </ul>
+
+  <h3>資料存在哪裡</h3>
+  <p>Google 授權資料以加密方式存在執行程式的電腦上，用來執行上述功能。程式沒有自己的伺服器，不會把 Google 資料傳給作者以外的人，也不會販售、用於廣告，或用來訓練 AI 模型。</p>
+
+  <h3>停止使用與刪除資料</h3>
+  <p>可以隨時到 <a href="https://myaccount.google.com/permissions">Google 帳號的第三方應用程式頁面</a>移除授權，移除後程式就無法再存取。刪除電腦上的程式資料夾和設定資料，就會清除已儲存的授權。</p>
+
+  <h3>Google API 使用規範</h3>
+  <p>roster-sync 對 Google API 取得資料的使用與傳輸，遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 服務使用者資料政策</a>，包括其中的「有限使用」要求。</p>
+
+  <h2>聯絡方式</h2>
+  <p>有問題可以透過 <a href="https://github.com/Mux1r">GitHub 上的 Mux1r</a> 聯絡。</p>
+
+  <h2>政策更新</h2>
+  <p>如果使用的資料或用途有變，會更新這一頁，並修改上方的日期。</p>
+</main>
+</body>
+</html>

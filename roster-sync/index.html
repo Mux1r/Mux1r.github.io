@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>roster-sync</title>
+<meta name="description" content="作者自用的檔案同步工具">
+<style>
+  :root { color-scheme: light dark; --bg: #f8fafc; --fg: #0f172a; --muted: #475569; --line: #e2e8f0; --accent: #0f766e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0c0c0e; --fg: #e4e4e7; --muted: #a1a1aa; --line: #27272a; --accent: #2dd4bf; }
+  }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.75 system-ui, -apple-system, "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.2rem; margin: 32px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1rem; margin: 20px 0 4px; }
+  p, li { color: var(--muted); }
+  strong { color: var(--fg); }
+  a { color: var(--accent); overflow-wrap: anywhere; }
+  .date { font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>roster-sync</h1>
+  <p>作者自用的檔案同步工具，在自己的電腦上執行，沒有開放給其他人使用。</p>
+
+  <h2>它做什麼</h2>
+  <ul>
+    <li>定時檢查一個指定的試算表檔案。</li>
+    <li>內容有變動時，更新使用者自己 Google 雲端硬碟裡的副本。</li>
+    <li>同步失敗或恢復正常時，用 Gmail 寄通知給使用者自己。</li>
+  </ul>
+
+  <h2>為什麼需要 Google 權限</h2>
+  <ul>
+    <li><strong>Google 雲端硬碟</strong>：找到指定的副本並更新內容。</li>
+    <li><strong>Gmail 寄信</strong>：寄出通知，不能讀取信件。</li>
+  </ul>
+
+  <p><a href="/privacy.html#roster-sync">隱私權政策</a></p>
+</main>
+</body>
+</html>
