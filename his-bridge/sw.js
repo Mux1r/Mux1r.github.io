@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'his-bridge-shell-v12';
+const SHELL_CACHE = 'his-bridge-shell-v13';
 const FONT_CACHE = 'his-bridge-font-v1';
 const FONT_KEY = '/his-bridge/__cached_hospital_eudc.ttf';
 

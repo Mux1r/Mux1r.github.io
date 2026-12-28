@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mediva</title>
-<meta name="description" content="Mediva：Rixvia 藥品查詢、Pheluna 值班、Vitas 查房、Synaphis 院內系統，以及童童醫師助手。">
+<meta name="description" content="Mediva：Rixvia 藥品查詢、Pheluna 值班、Vitas 查房、Synaphis 查詢，以及童童醫師助手。">
 <meta name="theme-color" content="#e8edf2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)">
 <!-- 四個點是四個網站的顏色 -->
@@ -56,11 +56,10 @@
   .bar svg { width: 18px; height: 18px; }
   .bar h1 { font-size: 18px; font-weight: 600; margin-right: auto; color: transparent; background: var(--all); -webkit-background-clip: text; background-clip: text; }
   .seg { display: flex; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
-  .seg button {
-    height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink-2);
-    font: inherit; font-size: 13px; cursor: pointer;
-  }
-  .seg button[aria-pressed="true"] { background: var(--picked); color: var(--ink); font-weight: 500; box-shadow: 0 1px 3px rgb(15 23 42 / .16); }
+  .seg button { width: 44px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: none; cursor: pointer; }
+  .seg img { width: 24px; height: 24px; border-radius: 50%; }
+  .seg button:not([aria-pressed="true"]) img { opacity: .6; }
+  .seg button[aria-pressed="true"] { background: var(--picked); box-shadow: 0 1px 3px rgb(15 23 42 / .16); }
 
   .apps { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0; list-style: none; }
   .app { display: flex; flex-direction: column; height: 100%; border-radius: 36px; overflow: hidden; background: var(--tint); }
@@ -120,8 +119,8 @@
   <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="#7a55c7"/><circle cx="23" cy="9" r="7" fill="#5b7993"/><circle cx="9" cy="23" r="7" fill="#5a7540"/><circle cx="23" cy="23" r="7" fill="#128098"/></svg>
   <h1>Mediva</h1>
   <div class="seg" role="group" aria-label="四個網站的圖示">
-    <button type="button" data-style="pro" aria-pressed="false">專業版</button>
-    <button type="button" data-style="mascot" aria-pressed="false">醫療姬</button>
+    <button type="button" data-style="pro" aria-label="標誌圖示" aria-pressed="false"><img src="/home/rixvia-pro.webp" alt=""></button>
+    <button type="button" data-style="mascot" aria-label="角色圖示" aria-pressed="false"><img src="/home/rixvia-mascot.webp" alt=""></button>
   </div>
 </header>
 
@@ -142,7 +141,7 @@
     </a></li>
     <li><a class="app synaphis" href="/his-bridge/" data-key="synaphis_icon_style" data-art="synaphis">
       <div class="art"></div>
-      <div class="text"><h2 class="name">Syn<b>aph</b><i>i</i><b>s</b></h2><p class="use">看院內系統</p><p class="more">手術清單、會診和就醫紀錄</p></div>
+      <div class="text"><h2 class="name">Syn<b>aph</b><i>i</i><b>s</b></h2><p class="use">查詢</p><p class="more">手術清單、會診和就醫紀錄</p></div>
     </a></li>
   </ul>
 
