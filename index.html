@@ -1,318 +1,189 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
+<!doctype html>
+<html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mux1r · Projects</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mediva</title>
+<meta name="description" content="Mediva：Rixvia 藥品查詢、Pheluna 值班、Vitas 查房、Synaphis 院內系統，以及童童醫師助手。">
+<meta name="theme-color" content="#e8edf2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)">
+<!-- 四個點是四個網站的顏色 -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='9' cy='9' r='7' fill='%237a55c7'/%3E%3Ccircle cx='23' cy='9' r='7' fill='%235b7993'/%3E%3Ccircle cx='9' cy='23' r='7' fill='%235a7540'/%3E%3Ccircle cx='23' cy='23' r='7' fill='%23128098'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 院內網路慢，字型不能擋住畫面：先用系統字，載好再換 -->
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  .bg-layer { position: fixed; inset: 0; z-index: 0; opacity: 0; pointer-events: none; }
-
-  #intro {
-    position: fixed; inset: 0; z-index: 100;
-    background: #0f0c29;
-    display: flex; align-items: center; justify-content: center;
-    flex-direction: column; gap: 18px;
-    transition: opacity 0.7s ease, visibility 0.7s ease;
+  /* 底色、玻璃、名稱漸層取自 Rixvia、Pheluna、Vitas、Synaphis；那邊改了這裡要跟著改 */
+  :root {
+    color-scheme: light dark;
+    --page: #e8edf2; --surface: #fdfeff; --ink: #2b3238; --ink-2: #55616b;
+    --line: rgb(15 23 42 / .14); --glass: rgb(255 255 255 / .52); --shadow: 0 6px 20px -10px rgb(15 23 42 / .22);
+    --all: linear-gradient(90deg, #6d42bd, #3d6390 35%, #5a7540 68%, #0b7480); /* 四個名稱的顏色依序接起來 */
+    --focus: #128098; --picked: #fdfeff;
   }
-  #intro.gone { opacity: 0; visibility: hidden; pointer-events: none; }
-  .intro-logo {
-    font-size: 3rem; font-weight: 800;
-    background: linear-gradient(135deg, #a78bfa, #60a5fa, #f0abfc);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-    animation: pulse 1.2s ease infinite alternate;
+  .rixvia   { --tint: #e4def5; --name: linear-gradient(90deg, #6d42bd, #3a62a8, #0b6a62); }
+  .pheluna  { --tint: #dbe3ee; --name: linear-gradient(90deg, #3d6390, #7357a0, #a0486a); }
+  .vitas    { --tint: #efe6da; --name: linear-gradient(90deg, #5a7540, #2f6d58); --dot: #dc5a3c; --stem: #4e7347; }
+  .synaphis { --tint: #d9eaf2; --name: linear-gradient(90deg, #2b3238, #2a5d8f 40%, #0b7480); --dot: #e5b759; --stem: #1b6988; }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #121418; --surface: #1f2328; --ink: #e8eaed; --ink-2: #a9b1b9;
+      --line: rgb(255 255 255 / .14); --glass: rgb(39 42 48 / .5); --shadow: 0 8px 24px -10px rgb(0 0 0 / .5);
+      --all: linear-gradient(90deg, #b99cf5, #9dbfdf 35%, #b3d0a0 68%, #6fd6d6);
+      --focus: #88cadd; --picked: rgb(255 255 255 / .2);
+    }
+    .rixvia   { --tint: #2a2440; --name: linear-gradient(90deg, #b99cf5, #8fb6ea, #5fd0c0); }
+    .pheluna  { --tint: #1f2a3b; --name: linear-gradient(90deg, #9dbfdf, #c3b4ea, #f0aebd); }
+    .vitas    { --tint: #2b2e27; --name: linear-gradient(90deg, #b3d0a0, #86c3a9); --dot: #ff9a80; --stem: #a8cca4; }
+    .synaphis { --tint: #1a2f3a; --name: linear-gradient(90deg, #e6e9ec, #8fbdf0 40%, #6fd6d6); --dot: #f5dc9e; --stem: #80cae3; }
   }
-  @keyframes pulse { from { opacity: 0.5; } to { opacity: 1; } }
-  .intro-bar { width: 160px; height: 2px; border-radius: 1px; background: rgba(255,255,255,0.1); overflow: hidden; }
-  .intro-bar::after {
-    content: ''; display: block; height: 100%;
-    background: linear-gradient(90deg, #a78bfa, #60a5fa);
-    animation: barfill 1s ease forwards;
-  }
-  @keyframes barfill { from { width: 0; } to { width: 100%; } }
 
+  * { box-sizing: border-box; margin: 0; }
   body {
-    height: 100vh; display: flex; flex-direction: column;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
-    color: #e2e8f0; overflow: hidden;
+    min-height: 100dvh; display: flex; flex-direction: column; gap: 16px;
+    max-width: 1240px; margin: 0 auto;
+    padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: var(--page); color: var(--ink);
+    font: 400 14px/1.6 "Outfit", "Noto Sans TC", system-ui, "Microsoft JhengHei", sans-serif;
+  }
+  a { color: inherit; text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .bar {
+    display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 6px 0 16px;
+    border: .5px solid var(--line); border-radius: 999px; background: var(--glass); box-shadow: var(--shadow);
+  }
+  .bar svg { width: 18px; height: 18px; }
+  .bar h1 { font-size: 18px; font-weight: 600; margin-right: auto; color: transparent; background: var(--all); -webkit-background-clip: text; background-clip: text; }
+  .seg { display: flex; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  .seg button {
+    height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ink-2);
+    font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--picked); color: var(--ink); font-weight: 500; box-shadow: 0 1px 3px rgb(15 23 42 / .16); }
+
+  .apps { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0; list-style: none; }
+  .app { display: flex; flex-direction: column; height: 100%; border-radius: 36px; overflow: hidden; background: var(--tint); }
+  /* App 圖示的圓角。角色圖的四個角是補出來的、有點糊，圓角不能小於 24% */
+  .art { position: relative; aspect-ratio: 1; margin: 14px 14px 0; border-radius: 25%; overflow: hidden; }
+  .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .28s, scale .5s cubic-bezier(.2, .8, .2, 1); }
+  .art img:not(.on) { opacity: 0; }
+  .app:active .art img { scale: .97; }
+  .text { padding: 16px 24px 24px; }
+  .name { font-size: 30px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+  .name b, .name i { font-weight: inherit; font-style: normal; color: transparent; background: var(--name); -webkit-background-clip: text; background-clip: text; }
+  .name i { display: inline-block; line-height: 1; background-image: linear-gradient(var(--dot) .32em, var(--stem) 0); }
+  .use { margin-top: 4px; font-size: 16px; font-weight: 500; }
+  .more { margin-top: 6px; color: var(--ink-2); text-wrap: pretty; }
+
+  .tdh { display: flex; align-items: center; gap: 16px; padding: 12px 20px 12px 12px; border-radius: 24px; background: var(--surface); }
+  .tdh img { width: 72px; height: 72px; flex: none; }
+  .tdh .use { margin: 0; }
+  .tdh .more { margin: 0; }
+  .tdh div { flex: 1; }
+  .get { flex: none; padding: 7px 16px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+
+  footer { margin-bottom: auto; display: flex; justify-content: center; gap: 20px; font-size: 13px; color: var(--ink-2); }
+  footer a { padding: 6px 0; }
+  @media (hover: hover) {
+    .app:hover .art img { scale: 1.04; }
+    .tdh:hover .get { border-color: currentColor; }
+    footer a:hover { text-decoration: underline; }
   }
 
-  /* ── Profile ── */
-  .profile {
-    display: flex; align-items: center; gap: 18px;
-    padding: 13px 28px; flex-shrink: 0;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-    background: rgba(255,255,255,0.03); backdrop-filter: blur(24px);
-    position: relative; z-index: 2;
-    animation: slideDown 0.6s cubic-bezier(0.22,1,0.36,1) 0.8s both;
+  /* 平板和手機：圖在左、字在右；手機一列一個，盡量不用捲 */
+  @media (max-width: 960px) {
+    .apps { grid-template-columns: 1fr 1fr; margin-top: 0; }
+    .app { flex-direction: row; align-items: center; border-radius: 28px; }
+    .art { width: 124px; margin: 12px 0 12px 12px; flex: none; }
+    .text { padding: 12px 16px 12px 18px; }
+    .name { font-size: 26px; }
   }
-  @keyframes slideDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:none; } }
-
-  .avatar { width: 46px; height: 46px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.18); flex-shrink:0; }
-  .profile-info h1 {
-    font-size: 1.1rem; font-weight: 700;
-    background: linear-gradient(135deg, #a78bfa, #60a5fa, #f0abfc);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  @media (max-width: 620px) {
+    body { gap: 10px; }
+    .apps { grid-template-columns: 1fr; gap: 10px; }
+    .app, .tdh { border-radius: 26px; }
+    .art { width: 90px; margin: 10px 0 10px 10px; }
+    .name { font-size: 24px; }
+    .use { margin-top: 0; font-size: 15px; }
+    .more { margin-top: 2px; font-size: 13px; line-height: 1.45; }
+    .tdh { display: grid; grid-template-columns: 100px 1fr; gap: 8px 0; padding: 14px 16px 14px 0; }
+    .tdh img { width: 80px; height: 80px; justify-self: center; grid-row: span 2; }
+    .tdh div { padding-left: 18px; }
+    .get { justify-self: start; margin-left: 18px; padding: 5px 14px; }
   }
-  .subtitle { font-size: 0.67rem; color: rgba(226,232,240,0.32); margin-top: 2px; }
-
-  .github-link {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 5px 12px; border-radius: 999px;
-    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.11);
-    color: rgba(226,232,240,0.68); text-decoration: none; font-size: 0.73rem;
-    transition: background 0.2s; flex-shrink: 0;
-  }
-  .github-link:hover { background: rgba(255,255,255,0.12); }
-
-  .stats-grid { display: flex; gap: 8px; }
-  .stat-box {
-    text-align: center; padding: 5px 11px;
-    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 9px;
-  }
-  .stat-box .num { display: block; font-size: 0.88rem; font-weight: 700; color: #c4b5fd; }
-  .stat-box .lbl { display: block; font-size: 0.57rem; color: rgba(226,232,240,0.27); margin-top: 1px; }
-
-  .search-wrap { position: relative; margin-left: auto; width: 175px; }
-  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); opacity: 0.28; pointer-events: none; }
-  #search {
-    width: 100%; padding: 7px 11px 7px 31px;
-    border-radius: 9px; border: 1px solid rgba(255,255,255,0.11);
-    background: rgba(255,255,255,0.06); color: #e2e8f0; font-size: 0.77rem; outline: none;
-    transition: border-color 0.2s;
-  }
-  #search:focus { border-color: rgba(167,139,250,0.4); }
-  #search::placeholder { color: rgba(226,232,240,0.22); }
-
-  /* ── Grid ── */
-  .grid-area {
-    flex: 1; overflow-y: auto; position: relative; z-index: 1;
-    padding: 16px 20px 24px;
-  }
-  .grid-area::-webkit-scrollbar { width: 4px; }
-  .grid-area::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
-
-  .repo-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 0;
-  }
-
-  /* wrapper absorbs overflow so scaled card never overlaps neighbour */
-  .card-wrap {
-    padding: 8px;
-    position: relative;
-    /* z-index set by JS based on scale */
-  }
-
-  .repo-card {
-    border-radius: 14px; overflow: hidden;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.1);
-    cursor: pointer;
-    transform: scale(var(--scale, 1));
-    transform-origin: center center;
-    transition: transform 0.14s cubic-bezier(0.34,1.56,0.64,1),
-                border-color 0.35s ease,
-                box-shadow 0.35s ease;
-    display: flex; flex-direction: column;
-    animation: fadeUp 0.45s cubic-bezier(0.22,1,0.36,1) both;
-    will-change: transform;
-  }
-  @keyframes fadeUp { from { opacity:0; } to { opacity:1; } }
-
-  /* body */
-  .card-body {
-    padding: 14px 14px 12px;
-    display: flex; flex-direction: column; gap: 6px; flex: 1;
-  }
-  .card-name {
-    font-size: 0.78rem; font-weight: 600; color: rgba(226,232,240,0.87);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .card-desc {
-    font-size: 0.7rem; color: rgba(226,232,240,0.38); line-height: 1.42;
-    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2;
-    -webkit-box-orient: vertical; overflow: hidden; min-height: 2em;
-  }
-  .btn-live {
-    display: flex; align-items: center; justify-content: center; gap: 6px;
-    padding: 10px 0;
-    background: linear-gradient(135deg, rgba(96,165,250,0.15), rgba(167,139,250,0.15));
-    border-top: 1px solid rgba(96,165,250,0.2);
-    color: rgba(147,197,253,0.88); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.03em;
-    text-decoration: none;
-    transition: background 0.2s;
-    flex-shrink: 0;
-  }
-  .btn-live:hover { background: linear-gradient(135deg, rgba(96,165,250,0.28), rgba(167,139,250,0.28)); }
-
-  #empty {
-    grid-column: 1/-1; text-align: center;
-    color: rgba(226,232,240,0.22); padding: 80px 0; font-size: 0.88rem;
-  }
+  @media (prefers-reduced-motion: reduce) { .art img { transition: none; scale: none !important; } }
 </style>
 </head>
 <body>
-
-<div class="bg-layer" id="bg-a"></div>
-<div class="bg-layer" id="bg-b"></div>
-
-<div id="intro">
-  <div class="intro-logo">Mux1r</div>
-  <div class="intro-bar"></div>
-</div>
-
-<header class="profile">
-  <img class="avatar" src="https://github.com/Mux1r.png" alt="Mux1r">
-  <div class="profile-info">
-    <h1>Mux1r</h1>
-    <p class="subtitle">GitHub Projects</p>
-  </div>
-  <a class="github-link" href="https://github.com/Mux1r" target="_blank" rel="noopener">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
-    github.com/Mux1r
-  </a>
-  <div class="stats-grid" id="stats">
-    <div class="stat-box"><span class="num">—</span><span class="lbl">Repos</span></div>
-    <div class="stat-box"><span class="num">—</span><span class="lbl">Stars</span></div>
-    <div class="stat-box"><span class="num">—</span><span class="lbl">Forks</span></div>
-  </div>
-  <div class="search-wrap">
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-    <input id="search" type="text" placeholder="搜尋 repo...">
+<header class="bar">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="#7a55c7"/><circle cx="23" cy="9" r="7" fill="#5b7993"/><circle cx="9" cy="23" r="7" fill="#5a7540"/><circle cx="23" cy="23" r="7" fill="#128098"/></svg>
+  <h1>Mediva</h1>
+  <div class="seg" role="group" aria-label="四個網站的圖示">
+    <button type="button" data-style="pro" aria-pressed="false">專業版</button>
+    <button type="button" data-style="mascot" aria-pressed="false">醫療姬</button>
   </div>
 </header>
 
-<div class="grid-area" id="grid-area">
-  <div class="repo-grid" id="grid"></div>
-</div>
+<main style="display: contents">
+  <!-- data-key 是各網站自己存圖示的地方。同一個網域，所以這裡和網站裡會一致 -->
+  <ul class="apps">
+    <li><a class="app rixvia" href="/rixvia/" data-key="hmss_icon_style" data-art="rixvia">
+      <div class="art"></div>
+      <div class="text"><h2 class="name"><b>Rix</b>via</h2><p class="use">查院內藥品</p><p class="more">藥名、成分、代碼、症狀都能查</p></div>
+    </a></li>
+    <li><a class="app pheluna" href="/pheluna/" data-key="duty_icon_style" data-art="pheluna">
+      <div class="art"></div>
+      <div class="text"><h2 class="name">Phe<b>luna</b></h2><p class="use">值班</p><p class="more">值班病患管理</p></div>
+    </a></li>
+    <li><a class="app vitas" href="/vitas/" data-key="ent_list_icon_style" data-art="vitas">
+      <div class="art"></div>
+      <div class="text"><h2 class="name"><b>V</b><i>i</i><b>ta</b>s</h2><p class="use">查房</p><p class="more">病房名單和病患追蹤</p></div>
+    </a></li>
+    <li><a class="app synaphis" href="/his-bridge/" data-key="synaphis_icon_style" data-art="synaphis">
+      <div class="art"></div>
+      <div class="text"><h2 class="name">Syn<b>aph</b><i>i</i><b>s</b></h2><p class="use">看院內系統</p><p class="more">手術清單、會診和就醫紀錄</p></div>
+    </a></li>
+  </ul>
+
+  <a class="tdh" href="https://github.com/Mux1r/tung-dr-helper">
+    <img src="/home/tdh.png" alt="" width="72" height="72">
+    <div><h2 class="use">童童醫師助手</h2><p class="more">院內 Windows 電腦用的程式，幫忙填加班、入院記錄和職涯作業</p></div>
+    <span class="get">到 GitHub 下載</span>
+  </a>
+</main>
+
+<footer><a href="/privacy.html">隱私權政策</a><a href="https://github.com/Mux1r">GitHub</a></footer>
 
 <script>
-function repoColor(name) {
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return `hsl(${h},65%,62%)`;
-}
-function repoGradient(name) {
-  const h = [...name].reduce((a,c)=>(a*31+c.charCodeAt(0))%360, 0);
-  return `radial-gradient(ellipse at top left, hsl(${h} 70% 16%) 0%, hsl(${(h+120)%360} 60% 11%) 50%, hsl(${(h+240)%360} 65% 14%) 100%)`;
-}
-// bg crossfade
-const layers = [document.getElementById('bg-a'), document.getElementById('bg-b')];
-let active = 0, clearTimer;
-function setBg(name) {
-  clearTimeout(clearTimer);
-  const next = 1 - active;
-  layers[next].style.background = repoGradient(name);
-  layers[next].style.transition = 'opacity 0.7s cubic-bezier(0.4,0,0.2,1)';
-  layers[active].style.transition = 'opacity 0.7s cubic-bezier(0.4,0,0.2,1)';
-  layers[next].style.opacity = '1';
-  layers[active].style.opacity = '0';
-  active = next;
-}
-function clearBg() {
-  clearTimer = setTimeout(() => {
-    layers[active].style.transition = 'opacity 0.5s cubic-bezier(0.4,0,0.2,1)';
-    layers[active].style.opacity = '0';
-  }, 120);
-}
-
-// 2D magnification
-const RANGE = 200, MAX_SCALE = 1.18;
-let cardEls = [], repoList = [], rafId = null;
-
-function updateMagnify(mx, my) {
-  let topScale = 0, topName = null;
-  cardEls.forEach((el, i) => {
-    const r = el.getBoundingClientRect();
-    const d = Math.hypot(mx - (r.left+r.width/2), my - (r.top+r.height/2));
-    const s = d < RANGE ? 1 + (MAX_SCALE-1)*((Math.cos(d/RANGE*Math.PI)+1)/2) : 1;
-    el.style.setProperty('--scale', s.toFixed(3));
-    // elevate card-wrap so magnified card is on top
-    el.parentElement.style.zIndex = s > 1.01 ? Math.round(s * 100) : '';
-    // track which repo is closest
-    if (s > topScale) { topScale = s; topName = repoList[i]?.name; }
-  });
-  if (topName) setBg(topName);
-}
-
-function resetMagnify() {
-  cardEls.forEach(el => {
-    el.style.setProperty('--scale', '1');
-    el.parentElement.style.zIndex = '';
-  });
-}
-
-// card template
-function card(r, i) {
-  return `
-  <div class="card-wrap" style="animation-delay:${i*0.025}s">
-    <div class="repo-card" data-name="${r.name}" onclick="window.open('${r.html_url}','_blank')">
-      <div class="card-body">
-        <div class="card-name">${r.name}</div>
-        <div class="card-desc">${r.description || '<em style="opacity:.28">暫無描述</em>'}</div>
-      </div>
-      ${r.has_pages ? `<a class="btn-live" href="https://Mux1r.github.io/${r.name}/" target="_blank" rel="noopener" onclick="event.stopPropagation()">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10z"/></svg>
-        View Live Site
-      </a>` : ''}
-    </div>
-  </div>`;
-}
-
-function render(list) {
-  repoList = list;
-  const grid = document.getElementById('grid');
-  if (!list.length) { grid.innerHTML = '<div id="empty">找不到符合的 repo</div>'; cardEls = []; return; }
-  grid.innerHTML = list.map((r,i) => card(r,i)).join('');
-  cardEls = [...grid.querySelectorAll('.repo-card')];
-}
-
-// mousemove on grid area (RAF throttled)
-document.getElementById('grid-area').addEventListener('mousemove', e => {
-  if (rafId) return;
-  rafId = requestAnimationFrame(() => {
-    updateMagnify(e.clientX, e.clientY);
-    rafId = null;
-  });
-});
-document.getElementById('grid-area').addEventListener('mouseleave', () => {
-  cancelAnimationFrame(rafId); rafId = null;
-  resetMagnify();
-  clearBg();
-});
-
-// load
-let repos = [];
-async function load() {
-  try {
-    const res = await fetch('https://api.github.com/users/Mux1r/repos?per_page=100&sort=updated');
-    repos = (await res.json()).filter(r => r.name !== 'Mux1r.github.io');
-    document.getElementById('stats').innerHTML = `
-      <div class="stat-box"><span class="num">${repos.length}</span><span class="lbl">Repos</span></div>
-      <div class="stat-box"><span class="num">${repos.reduce((s,r)=>s+r.stargazers_count,0)}</span><span class="lbl">Stars</span></div>
-      <div class="stat-box"><span class="num">${repos.reduce((s,r)=>s+r.forks_count,0)}</span><span class="lbl">Forks</span></div>`;
-    render(repos);
-    setTimeout(() => document.getElementById('intro').classList.add('gone'), 200);
-  } catch {
-    document.getElementById('grid').innerHTML = '<div id="empty">無法載入</div>';
-    document.getElementById('intro').classList.add('gone');
+(function () {
+  var apps = [].slice.call(document.querySelectorAll('.app')), buttons = [].slice.call(document.querySelectorAll('[data-style]'));
+  function read(key) { try { return localStorage.getItem(key) === 'mascot' ? 'mascot' : 'pro'; } catch (e) { return 'pro'; } }
+  function show(app, style) {
+    var art = app.querySelector('.art'), img = art.querySelector('[data-kind="' + style + '"]');
+    if (!img) { // 沒看到的那一套等切換時才下載
+      img = new Image(); img.alt = ''; img.dataset.kind = style; img.src = '/home/' + app.dataset.art + '-' + style + '.webp'; art.append(img);
+    }
+    img.decode().catch(function () {}).then(function () {
+      if (app.dataset.now !== style) return; // 等圖時又切走了
+      art.querySelectorAll('img').forEach(function (i) { i.classList.toggle('on', i === img); });
+    });
+    app.dataset.now = style;
   }
-}
-
-document.getElementById('search').addEventListener('input', e => {
-  const q = e.target.value.toLowerCase();
-  render(q ? repos.filter(r =>
-    r.name.toLowerCase().includes(q) ||
-    (r.description||'').toLowerCase().includes(q) ||
-    (r.language||'').toLowerCase().includes(q)
-  ) : repos);
-});
-
-load();
+  function sync() {
+    var styles = apps.map(function (a) { var s = read(a.dataset.key); show(a, s); return s; });
+    // 四個不一樣時兩顆都不亮
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(styles.every(function (s) { return s === b.dataset.style; }))); });
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      try { apps.forEach(function (a) { localStorage.setItem(a.dataset.key, b.dataset.style); }); } catch (e) {}
+      sync();
+    });
+  });
+  addEventListener('pageshow', sync); // 從網站按上一頁回來，那邊可能換過
+})();
 </script>
+<noscript><style>.art { display: none; }</style></noscript>
 </body>
 </html>
