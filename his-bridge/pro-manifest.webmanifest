@@ -9,6 +9,10 @@
   "orientation": "any",
   "background_color": "#e8edf2",
   "theme_color": "#1a7084",
+  "related_applications": [
+    { "platform": "webapp", "url": "https://mux1r.github.io/his-bridge/manifest.webmanifest" },
+    { "platform": "webapp", "url": "https://mux1r.github.io/his-bridge/pro-manifest.webmanifest" }
+  ],
   "icons": [
     {
       "src": "/his-bridge/pro-icon-192.png",
