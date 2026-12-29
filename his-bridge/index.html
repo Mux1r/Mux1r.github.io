@@ -1,504 +1,55 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<!-- iPhone 的字比 Android 小一點，整頁放大 8%；iOS 會忽略 user-scalable=no，所以另外擋雙指縮放 -->
-<script>
-if (/iPhone|iPod/.test(navigator.userAgent)) document.querySelector('meta[name=viewport]').content = 'initial-scale=1.08, minimum-scale=1.08, maximum-scale=1.08, user-scalable=no, viewport-fit=cover';
-document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
-</script>
-<meta name="robots" content="noindex,nofollow">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Synaphis 查詢">
-<meta name="theme-color">
-<title>Synaphis 查詢</title>
-<link rel="manifest" href="/his-bridge/manifest.webmanifest">
-<link rel="icon" type="image/png" href="/his-bridge/favicon.png">
-<link rel="apple-touch-icon" href="/his-bridge/apple-touch-icon.png">
-<!-- 安裝視窗：這個事件通常在介面載入前就到，先接住，Synaphis 的「安裝」才打得開 -->
-<script>addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__installPrompt = e; });</script>
-<!-- 圖示風格：專用連結帶 ?icon=；已安裝的 app 以自己存過的為準。介面載入後由 Synaphis 自己接手 -->
-<script>
-(function () {
-  try {
-    var key = 'synaphis_icon_style', saved = localStorage.getItem(key);
-    var asked = new URLSearchParams(location.search).get('icon');
-    var standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-    if ((asked === 'pro' || asked === 'mascot') && !(standalone && saved)) localStorage.setItem(key, saved = asked);
-    if (saved !== 'mascot') document.querySelectorAll('link[href^="/his-bridge/"]').forEach(function (l) {
-      l.setAttribute('href', l.getAttribute('href').replace('/his-bridge/', '/his-bridge/pro-'));
-    });
-  } catch (e) {}
-})();
-</script>
-<link rel="preconnect" href="https://wpb005.tail54a813.ts.net" crossorigin>
-<link rel="preconnect" href="https://wpb128.tail54a813.ts.net" crossorigin>
-<link rel="preconnect" href="https://wpb265.tail54a813.ts.net" crossorigin>
-<link rel="preconnect" href="https://wpi018.tail54a813.ts.net" crossorigin>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>已搬家：Synaphis</title>
+<link rel="canonical" href="https://mux1r.github.io/synaphis/">
+<meta name="theme-color" content="#e8edf2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1319" media="(prefers-color-scheme: dark)">
 <style>
-  :root{--bg:#e8edf2;--card:#fdfeff;--line:#d7dfe6;--ink:#2b3238;--ink2:#5a6670;--ok:#1a7084;--warn:#c48a3b;--err:#b05b52;--btn:#1a7084;--btn-ink:#fff}
-  [data-theme=dark]{--bg:#0f1319;--card:#1d2328;--line:#303840;--ink:#e6e9ec;--ink2:#949da5;--ok:#88cadd;--warn:#e0aa58;--err:#e06c6c;--btn:#88cadd;--btn-ink:#111}
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
-  .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
-  .brand{display:flex;align-items:center;gap:10px}
-  .brand img{width:32px;height:32px;border-radius:8px;display:block}
-  h1{font-size:18px;font-weight:700;letter-spacing:.2px}
-  .tag{font-size:11px;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
-  .msg{font-size:13px;color:var(--ink2);min-height:20px;margin-bottom:16px}
-  .list{display:flex;flex-direction:column;gap:8px}
-  .row{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit;cursor:pointer;background:transparent;width:100%;text-align:left;font:inherit;transition:border-color .15s}
-  .row:hover{border-color:var(--ok)}
-  .left{display:flex;align-items:center;gap:10px;min-width:0}
-  .dot{width:9px;height:9px;border-radius:50%;background:var(--warn);flex:0 0 auto}
-  .dot.ok{background:var(--ok)}
-  .dot.err{background:var(--err)}
-  .name{font-weight:600;font-size:14px}
-  .host{font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ms{font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink2);flex:0 0 auto;margin-left:8px}
-  .ms.ok{color:var(--ok);font-weight:600}
-  .ms.err{color:var(--err)}
-  .actions{display:flex;gap:8px;margin-top:16px}
-  .actions button{flex:1;appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:9px;padding:9px 12px;font:600 13px/1 inherit;cursor:pointer}
-  .actions button.primary{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
-  .hint{margin-top:12px;font-size:12px;color:var(--ink2);line-height:1.5;display:none}
-  .hint.show{display:block}
-  /* 開場：和 Rix、Luna、Vitas 同一套；入口頁和 Synaphis 各一份，要一起改 */
-  #splash { --bg: #e8edf2; --ink: #2b3238; --mut: #5a6670; --acc: #1a7084; position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); font-family: system-ui, -apple-system, "Microsoft JhengHei", sans-serif; line-height: 1.5; text-align: center; }
-  [data-theme="dark"] #splash { --bg: #0f1319; --ink: #e6e9ec; --mut: #949da5; --acc: #88cadd; }
-  #splash > * { animation: sp-in 0.3s var(--t); }
-  @keyframes sp-in { from { opacity: 0; } }
-  /* 標誌和字先淡掉再露出畫面，兩邊的字才不會疊在一起 */
-  #splash.out { opacity: 0; pointer-events: none; transition: opacity 0.2s 0.1s; }
-  #splash.out > * { opacity: 0; transition: opacity 0.12s; }
-  #splash .sp-face { position: relative; width: 152px; height: 152px; }
-  #splash .sp-face img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-  [data-theme="dark"] #splash .sp-face img { filter: brightness(0.86); }
-  #splash .sp-face::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--acc) 22%, transparent); border-top-color: var(--acc); animation: sp-spin 1.1s var(--t) linear infinite; }
-  #splash .sp-name { margin-top: 28px; font-size: 22px; font-weight: 700; letter-spacing: 0.02em; color: var(--ink); }
-  /* his＝院內系統：訊號從 ap 傳進 his，在 i 的金點接上 */
-  .brand-name b { font-weight: inherit; color: transparent; background: linear-gradient(90deg, #2b3238, #2a5d8f 40%, #0b7480); -webkit-background-clip: text; background-clip: text; }
-  [data-theme="dark"] .brand-name b { background-image: linear-gradient(90deg, #e6e9ec, #8fbdf0 40%, #6fd6d6); }
-  .brand-name i { position: relative; display: inline-block; line-height: 1; font-style: normal; background: linear-gradient(#e5b759 0.32em, #1b6988 0); -webkit-background-clip: text; background-clip: text; }
-  [data-theme="dark"] .brand-name i { background-image: linear-gradient(#f5dc9e 0.32em, #80cae3 0); }
-  #splash .sp-sub { margin-top: 4px; font-size: 13px; color: var(--mut); }
-  @keyframes sp-spin { to { transform: rotate(1turn); } }
-  @media (prefers-reduced-motion: reduce) { #splash .sp-face::after { animation-duration: 6s; } }
+  /* 顏色和圓角取自首頁 /index.html；與 /DS/、/HMSS/ 同版型 */
+  :root { color-scheme: light dark; --page: #e8edf2; --ink: #2b3238; --ink-2: #55616b; --tint: #d9eaf2; --name: linear-gradient(90deg, #2b3238, #2a5d8f 45%, #0b7480); --main: #128098; --on-main: #fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #0f1319; --ink: #e6e9ec; --ink-2: #949da5; --tint: #1a2f3a; --name: linear-gradient(90deg, #e6e9ec, #8fbdf0 45%, #6fd6d6); --main: #88cadd; --on-main: #0b1e23; }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100dvh; display: grid; place-items: center;
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    background: var(--page); color: var(--ink);
+    font: 400 15px/1.6 "Outfit", "Noto Sans TC", system-ui, "Microsoft JhengHei", sans-serif;
+  }
+  main { width: 100%; max-width: 360px; padding: 32px 24px 24px; border-radius: 36px; background: var(--tint); text-align: center; }
+  img { display: block; width: 112px; height: 112px; margin: 0 auto 20px; border-radius: 25%; }
+  h1 { font-size: 24px; font-weight: 600; line-height: 1.3; }
+  h1 span { color: transparent; background: var(--name); -webkit-background-clip: text; background-clip: text; }
+  .to { margin-top: 12px; font-weight: 500; }
+  .more { margin-top: 4px; font-size: 14px; color: var(--ink-2); }
+  a { display: block; margin-top: 24px; padding: 12px; border-radius: 999px; background: var(--main); color: var(--on-main); font-weight: 600; text-decoration: none; transition: scale .16s; }
+  a:active { scale: .97; }
+  a:focus-visible { outline: 2px solid var(--main); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { a { transition: none; } }
 </style>
-<script>
-// 和 Synaphis 讀同一個深淺色設定、用同一個背景，載入介面時才不會換底色
-document.documentElement.dataset.theme = localStorage.getItem('his_theme') || 'dark';
-document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-</script>
 </head>
 <body>
-<!-- 找節點時先看到開場；找不到或手動選擇時才露出下面的節點清單 -->
-<div id="splash" role="status" aria-label="Synaphis 載入中">
-  <div class="sp-face"><img alt="" width="152" height="152" decoding="sync" /></div>
-  <div class="sp-name brand-name">Syn<b>aph<i>i</i>s</b></div>
-  <div class="sp-sub">院內手術與會診查詢</div>
-</div>
-<script>
-(function () {
-  var el = document.getElementById('splash'), pro = true;
-  try { pro = localStorage.getItem('synaphis_icon_style') !== 'mascot'; } catch (e) {}
-  el.querySelector('img').src = pro ? '/his-bridge/splash-pro.webp' : '/his-bridge/splash.webp';
-  // 入口頁換成 Synaphis 時接著原本的時間播，不重新淡入、轉圈不跳
-  var start = window.__splashAt = window.__splashAt || performance.now();
-  el.style.setProperty('--t', start - performance.now() + 'ms');
-  var slow = setTimeout(function () { if (el) el.querySelector('.sp-sub').textContent = '載入較久，請檢查網路或重新整理'; }, 12000);
-  // 至少顯示 0.6 秒，避免一閃而過；不另外拖延
-  window.__hideSplash = function () {
-    if (!el) return;
-    var node = el; el = null; clearTimeout(slow); window.__splashAt = 0;
-    setTimeout(function () { node.classList.add('out'); setTimeout(function () { node.remove(); }, 320); }, Math.max(0, start + 600 - performance.now()));
-  };
-  // 程式出錯時讓開，才看得到底下的錯誤訊息
-  window.addEventListener('error', function (e) { if (e.error) window.__hideSplash(); });
-})();
-</script>
-<main class="box">
-  <div class="top">
-    <div class="brand">
-      <img src="/his-bridge/pro-icon-192.png" alt="">
-      <script>try { if (localStorage.getItem('synaphis_icon_style') === 'mascot') document.currentScript.previousElementSibling.src = '/his-bridge/icon-192.png'; } catch (e) {}</script>
-      <h1><span class="brand-name">Syn<b>aph<i>i</i>s</b></span> 查詢</h1>
-    </div>
-    <span class="tag" id="modeTag">隨機分流</span>
-  </div>
-  <div class="msg" id="msg">正在偵測可用節點…</div>
-  <div class="list" id="list"></div>
-  <div class="actions">
-    <button class="primary" id="retryBtn" type="button">重新偵測</button>
-    <button id="pickBtn" type="button">手動選擇</button>
-  </div>
-  <p class="hint" id="hint">所有節點皆未回應。請確認手機／電腦已開啟 <b>Tailscale</b>，且醫院端至少有一台 Synaphis 節點運行中；也可以直接點上方任一節點嘗試連線。</p>
+<main>
+  <img id="icon" src="/home/synaphis-pro.webp" alt="">
+  <h1><span>Synaphis</span> 搬家了</h1>
+  <p class="to">新網址：mux1r.github.io/synaphis</p>
+  <p class="more">到新網址後，會帶你重新安裝到主畫面。</p>
+  <a id="go" href="/synaphis/?moved=web">前往新網址</a>
 </main>
 <script>
-(() => {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/his-bridge/sw.js', { scope: '/his-bridge/' }).catch(() => {});
-  }
-
-  const NODES = [
-    { name: 'wpb005', url: 'https://wpb005.tail54a813.ts.net' },
-    { name: 'wpb128', url: 'https://wpb128.tail54a813.ts.net' },
-    { name: 'wpb265', url: 'https://wpb265.tail54a813.ts.net' },
-    { name: 'wpi018', url: 'https://wpi018.tail54a813.ts.net' }
-  ];
-  const LOCAL_NODE = { name: '本機', url: 'http://127.0.0.1:8080' };
-
-  const params = new URLSearchParams(location.search);
-  let pickMode = params.has('pick') || location.hash === '#pick';
-  const fastMode = params.has('fast');
-  const forceRedirect = params.has('redirect');
-  // 第一台回應後最多等 120ms 收集其他活著的節點，再挑選最快／隨機一台
-  const WINDOW_MS = fastMode ? 0 : 120;
-  // 行動網路透過 Tailscale DERP 冷喚醒常需 3.5~6 秒，拉長至 8 秒並支援一次自動重試
-  const TIMEOUT_MS = 8000;
-  const MAX_AUTO_RETRY = 1;
-
-  const msgEl = document.getElementById('msg');
-  const listEl = document.getElementById('list');
-  const hintEl = document.getElementById('hint');
-  const modeTag = document.getElementById('modeTag');
-  const retryBtn = document.getElementById('retryBtn');
-  const pickBtn = document.getElementById('pickBtn');
-
-  const rowEls = new Map();
-  let lastAlive = [];
-
-  function renderRows() {
-    listEl.innerHTML = '';
-    for (const node of NODES) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'row';
-      btn.innerHTML =
-        '<div class="left"><span class="dot"></span><div>' +
-        '<div class="name">' + node.name + '</div>' +
-        '<div class="host">' + node.url.replace('https://', '') + '</div>' +
-        '</div></div><span class="ms">偵測中…</span>';
-      btn.addEventListener('click', () => {
-        cancelRun();
-        bootNode(node, null);
-      });
-      listEl.appendChild(btn);
-      rowEls.set(node.name, {
-        dot: btn.querySelector('.dot'),
-        ms: btn.querySelector('.ms')
-      });
-    }
-  }
-
-  function setRowState(name, state, text) {
-    const el = rowEls.get(name);
-    if (!el) return;
-    el.dot.className = 'dot ' + (state || '');
-    el.ms.className = 'ms ' + (state || '');
-    el.ms.textContent = text;
-  }
-
-  async function probeNode(node, signal, timeoutOverrideMs) {
-    const t0 = performance.now();
-    let localCtrl = null;
-    let timer = null;
-    let useSignal = signal;
-    if (timeoutOverrideMs) {
-      localCtrl = new AbortController();
-      useSignal = localCtrl.signal;
-      if (signal) {
-        if (signal.aborted) localCtrl.abort();
-        else signal.addEventListener('abort', () => localCtrl.abort(), { once: true });
-      }
-      timer = setTimeout(() => localCtrl.abort(), timeoutOverrideMs);
-    }
-    try {
-      const res = await fetch(node.url + '/api/auth?_=' + Date.now(), {
-        mode: 'cors',
-        cache: 'no-store',
-        credentials: 'omit',
-        signal: useSignal
-      });
-      if (res.status !== 200 && res.status !== 401) {
-        throw new Error('HTTP ' + res.status);
-      }
-      const data = await res.json();
-      if (!data || typeof data !== 'object' || !('requirePin' in data)) {
-        throw new Error('Bad JSON');
-      }
-      return { node, ms: Math.max(1, Math.round(performance.now() - t0)) };
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
-  }
-
-  function buildOrder(primaryUrl) {
-    const rest = NODES.map(n => n.url).filter(u => u !== primaryUrl);
-    for (let i = rest.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [rest[i], rest[j]] = [rest[j], rest[i]];
-    }
-    const list = [primaryUrl, ...rest];
-    if (primaryUrl !== LOCAL_NODE.url) list.push(LOCAL_NODE.url);
-    return list;
-  }
-
-  function buildBootstrappedHtml(rawHtml, apiPrimaryNode, uiNode) {
-    // API 查詢以選中的 apiPrimaryNode 優先，若遇逾時／斷線／404 自動切換備援節點
-    const order = [apiPrimaryNode.url];
-    if (uiNode && uiNode.url !== apiPrimaryNode.url) order.push(uiNode.url);
-    for (const u of buildOrder(apiPrimaryNode.url)) {
-      if (order.indexOf(u) < 0) order.push(u);
-    }
-    const fontSrc = order
-      .map(u => 'url("' + u + '/fonts/hospital-eudc.ttf") format("truetype")')
-      .join(',');
-
-    // 1. 最早注入：攔截相對路徑 /api/* 與 /fonts/* 導向選中的節點，並加上單節點逾時保護與自動容錯切換
-    const earlyScript =
-      '<link rel="manifest" href="/his-bridge/manifest.webmanifest">' +
-      '<link rel="icon" type="image/png" href="/his-bridge/favicon.png">' +
-      '<link rel="apple-touch-icon" href="/his-bridge/apple-touch-icon.png">' +
-      '<meta name="mobile-web-app-capable" content="yes">' +
-      '<meta name="apple-mobile-web-app-title" content="Synaphis 查詢">' +
-      '<script>' +
-      '(() => {' +
-        'const NODES = ' + JSON.stringify(order) + ';' +
-        'let active = NODES[0];' +
-        'window.__HIS_BRIDGE_NODE = active;' +
-        'window.__HIS_BRIDGE_UI_NODE = ' + JSON.stringify((uiNode || apiPrimaryNode).url) + ';' +
-        'const origFetch = window.fetch.bind(window);' +
-        'function timeoutFor(path) {' +
-          'if (path.startsWith("/api/gmr/")) return 180000;' +
-          'if (path.startsWith("/api/auth") || path.startsWith("/api/admin/status")) return 5000;' +
-          'if (path.startsWith("/api/mo/patient-detail")) return 25000;' +
-          'return 12000;' +
-        '}' +
-        'window.fetch = async function(input, init) {' +
-          'const raw = typeof input === "string" ? input : (input && input.url ? input.url : "");' +
-          'if (typeof raw === "string" && (raw.startsWith("/api/") || raw.startsWith("/fonts/"))) {' +
-            'const tryList = [active, ...NODES.filter(u => u !== active)];' +
-            'const perNodeMs = timeoutFor(raw);' +
-            'let lastErr;' +
-            'for (let i = 0; i < tryList.length; i++) {' +
-              'const base = tryList[i];' +
-              'const ctrl = new AbortController();' +
-              'const timer = setTimeout(() => ctrl.abort(), perNodeMs);' +
-              'const extSig = init && init.signal;' +
-              'const onExtAbort = () => ctrl.abort();' +
-              'if (extSig) {' +
-                'if (extSig.aborted) { clearTimeout(timer); throw new DOMException("Aborted", "AbortError"); }' +
-                'extSig.addEventListener("abort", onExtAbort, { once: true });' +
-              '}' +
-              'try {' +
-                'const opts = Object.assign({}, init || {}, { mode: "cors", signal: ctrl.signal });' +
-                'const resp = await origFetch(base + raw, opts);' +
-                'if ((resp.status >= 502 && resp.status <= 504) || (resp.status === 404 && i < tryList.length - 1)) { lastErr = new Error("HTTP " + resp.status); continue; }' +
-                'if (base !== active) { active = base; window.__HIS_BRIDGE_NODE = base; }' +
-                'return resp;' +
-              '} catch (e) {' +
-                'if (extSig && extSig.aborted) throw e;' +
-                'lastErr = e;' +
-              '} finally {' +
-                'clearTimeout(timer);' +
-                'if (extSig) extSig.removeEventListener("abort", onExtAbort);' +
-              '}' +
-            '}' +
-            'throw lastErr || new Error("無法連線任何 Synaphis 節點");' +
-          '}' +
-          'return origFetch(input, init);' +
-        '};' +
-        'if ("serviceWorker" in navigator) {' +
-          'navigator.serviceWorker.register("/his-bridge/sw.js", { scope: "/his-bridge/" }).catch(() => {});' +
-        '}' +
-      '})();' +
-      '<\/script>';
-
-    // 2. 注入醫院造字字型（HospitalEUDC）放第一位 + unicode-range: U+E000-F8FF，確保中英文不受影響且造字必顯示
-    const eudcStyle =
-      '<style id="his-bridge-eudc-patch">' +
-      '@font-face{font-family:"HospitalEUDC";src:' + fontSrc + ';unicode-range:U+E000-F8FF;font-display:swap}' +
-      ':root{--mono:"HospitalEUDC",ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace !important}' +
-      'body{font-family:"HospitalEUDC",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei UI","Noto Sans TC",sans-serif !important}' +
-      '</style>';
-
-    let patched = rawHtml;
-    if (/<head[^>]*>/i.test(patched)) {
-      patched = patched.replace(/<head[^>]*>/i, m => m + earlyScript);
-    } else {
-      patched = earlyScript + patched;
-    }
-    if (/<\/head>/i.test(patched)) {
-      patched = patched.replace(/<\/head>/i, () => eudcStyle + '</head>');
-    } else {
-      patched = eudcStyle + patched;
-    }
-    return patched;
-  }
-
-  async function fetchNodeHtml(node, timeoutMs) {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), timeoutMs);
-    try {
-      const res = await fetch(node.url + '/?_=' + Date.now(), {
-        mode: 'cors',
-        cache: 'no-store',
-        credentials: 'omit',
-        signal: ctrl.signal
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const html = await res.text();
-      if (!html || html.indexOf('<html') === -1) throw new Error('Invalid HTML');
-      return { node, html };
-    } finally {
-      clearTimeout(t);
-    }
-  }
-
-  async function bootNode(node, ms, aliveList) {
-    if (forceRedirect) {
-      location.replace(node.url + '/');
-      return;
-    }
-    // 優先從最快回應的那一台直接拉介面（避免行動網路同時對多台拉取 175KB HTML 造成 DERP 塞車與等待最慢節點）
-    const ordered = [node];
-    if (aliveList && aliveList.length > 0) {
-      const sorted = [...aliveList].sort((a, b) => a.ms - b.ms);
-      for (const x of sorted) {
-        if (!ordered.some(n => n.url === x.node.url)) ordered.push(x.node);
-      }
-    }
-    msgEl.textContent = '已連線 ' + node.name + (ms ? '（' + ms + ' ms）' : '') + '，載入介面中…';
-    for (let i = 0; i < ordered.length; i++) {
-      const target = ordered[i];
-      try {
-        if (i > 0) msgEl.textContent = '改從 ' + target.name + ' 載入介面…';
-        const res = await fetchNodeHtml(target, 7000);
-        const patched = buildBootstrappedHtml(res.html, target, target);
-        document.open();
-        document.write(patched);
-        document.close();
-        return;
-      } catch (_) {
-        // 嘗試下一個在線節點
-      }
-    }
-    location.replace(node.url + '/');
-  }
-
-  let activeRun = 0;
-  let activeCtrl = null;
-  let activeWindowTimer = null;
-  let activeTimeoutTimer = null;
-  let activeRetryTimer = null;
-
-  function cancelRun() {
-    if (activeWindowTimer) { clearTimeout(activeWindowTimer); activeWindowTimer = null; }
-    if (activeTimeoutTimer) { clearTimeout(activeTimeoutTimer); activeTimeoutTimer = null; }
-    if (activeRetryTimer) { clearTimeout(activeRetryTimer); activeRetryTimer = null; }
-    if (activeCtrl) { try { activeCtrl.abort(); } catch (_) {} activeCtrl = null; }
-  }
-
-  function run(attempt = 0) {
-    cancelRun();
-    const runId = ++activeRun;
-    if (pickMode) window.__hideSplash();
-    lastAlive = [];
-    renderRows();
-    hintEl.classList.remove('show');
-    modeTag.textContent = pickMode ? '手動模式' : (fastMode ? '極速優先' : '自動分流');
-    pickBtn.textContent = pickMode ? '切回自動進入' : '手動選擇';
-    msgEl.textContent = attempt > 0
-      ? '正在喚醒 Tailscale 連線，自動重試中…'
-      : '正在同步探測可用節點…';
-
-    const ctrl = new AbortController();
-    activeCtrl = ctrl;
-    activeTimeoutTimer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-
-    let settled = 0;
-    let launched = false;
-
-    function finishAndLaunch() {
-      if (runId !== activeRun || launched || pickMode || lastAlive.length === 0) return;
-      launched = true;
-      cancelRun();
-      // 優先選擇最快回應的前兩台隨機分流，避開卡頓節點
-      const sorted = [...lastAlive].sort((a, b) => a.ms - b.ms);
-      const pool = fastMode ? [sorted[0]] : sorted.slice(0, Math.min(2, sorted.length));
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      bootNode(chosen.node, chosen.ms, sorted);
-    }
-
-    function onSettled() {
-      if (runId !== activeRun) return;
-      settled++;
-      if (!pickMode && !launched && lastAlive.length > 0 && settled === NODES.length) {
-        finishAndLaunch();
-        return;
-      }
-      if (settled === NODES.length) {
-        if (activeTimeoutTimer) { clearTimeout(activeTimeoutTimer); activeTimeoutTimer = null; }
-        if (lastAlive.length === 0) {
-          window.__hideSplash();
-          if (!pickMode && attempt < MAX_AUTO_RETRY) {
-            msgEl.textContent = '連線暖機中，自動重新偵測…';
-            activeRetryTimer = setTimeout(() => {
-              if (runId === activeRun) run(attempt + 1);
-            }, 500);
-            return;
-          }
-          msgEl.textContent = '目前找不到可用的 Synaphis 節點';
-          hintEl.classList.add('show');
-        } else if (pickMode) {
-          msgEl.textContent = '共 ' + lastAlive.length + ' / ' + NODES.length + ' 台在線，請點選進入';
-        }
-      }
-    }
-
-    // 院內本機快速探測（開著 tdh 或本機 his-bridge 時免 Tailscale 直接秒進）
-    if (!pickMode) {
-      probeNode(LOCAL_NODE, ctrl.signal, 450).then(res => {
-        if (runId !== activeRun || launched || pickMode) return;
-        launched = true;
-        cancelRun();
-        bootNode(res.node, res.ms, [res]);
-      }).catch(() => {});
-    }
-
-    for (const node of NODES) {
-      probeNode(node, ctrl.signal).then(res => {
-        if (runId !== activeRun) return;
-        lastAlive.push(res);
-        setRowState(node.name, 'ok', res.ms + ' ms');
-        if (!pickMode && !launched && lastAlive.length === 1) {
-          if (WINDOW_MS === 0) {
-            finishAndLaunch();
-            return;
-          }
-          activeWindowTimer = setTimeout(finishAndLaunch, WINDOW_MS);
-        }
-        onSettled();
-      }).catch(() => {
-        if (runId !== activeRun) return;
-        setRowState(node.name, 'err', '無回應');
-        onSettled();
-      });
-    }
-  }
-
-  retryBtn.addEventListener('click', () => run(0));
-  pickBtn.addEventListener('click', () => {
-    pickMode = !pickMode;
-    run(0);
-  });
-
-  run(0);
+(function () {
+  var q = new URLSearchParams(location.search);
+  var app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  q.set('moved', app ? 'app' : 'web');
+  var s = q.toString();
+  document.getElementById('go').href = '/synaphis/' + (s ? '?' + s : '') + location.hash;
+  try {
+    if (localStorage.getItem('synaphis_icon_style') === 'mascot') document.getElementById('icon').src = '/home/synaphis-mascot.webp';
+  } catch (e) {}
 })();
 </script>
 </body>
