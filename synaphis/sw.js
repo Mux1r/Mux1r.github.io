@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'synaphis-shell-v1';
+const SHELL_CACHE = 'synaphis-shell-v2';
 const FONT_CACHE = 'his-bridge-font-v1';
 const FONT_KEY = '/synaphis/__cached_hospital_eudc.ttf';
 
@@ -11,7 +11,6 @@ const SHELL_ASSETS = [
   '/synaphis/apple-touch-icon.png',
   '/synaphis/favicon.png',
   '/synaphis/splash.webp',
-  '/synaphis/splash-pro.webp',
   '/synaphis/pro-manifest.webmanifest',
   '/synaphis/pro-icon-192.png',
   '/synaphis/pro-apple-touch-icon.png',
