@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#e8edf2",
-  "theme_color": "#1a7084",
+  "theme_color": "#0f1319",
   "related_applications": [
     { "platform": "webapp", "url": "https://mux1r.github.io/his-bridge/manifest.webmanifest" },
     { "platform": "webapp", "url": "https://mux1r.github.io/his-bridge/pro-manifest.webmanifest" }
